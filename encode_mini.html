@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AirGrid Mini Encoder</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111;color:#eee;font:14px/1.5 monospace;padding:16px}
+#ui{max-width:480px;margin:auto;display:flex;flex-direction:column;gap:10px}
+input,select,button{font:inherit;padding:8px;background:#222;color:#eee;border:1px solid #444}
+button:disabled{opacity:.4}
+#info{font-size:12px;word-break:break-all;color:#8f8}
+#stage{display:none;position:fixed;inset:0;width:100vw;height:100dvh;background:#1a1a1a;overflow:hidden;touch-action:none}
+#cv{display:block;width:100%;height:100%;image-rendering:pixelated}
+#bar{position:fixed;top:6px;right:8px;z-index:2;display:flex;gap:4px}
+#stage.rot #bar{top:auto;bottom:8px;right:6px;transform-origin:top right;transform:rotate(90deg)}
+#bar button{padding:4px 8px;font-size:12px;background:#111c;border:1px solid #666}
+</style>
+</head>
+<body>
+<div id="ui">
+  <h3>AirGrid Mini (192x108 CMYK)</h3>
+  <input type="file" id="fi">
+  <div id="info">Select a file to prepare.</div>
+  <select id="fps">
+    <option value="12">12 FPS</option>
+    <option value="15" selected>15 FPS</option>
+    <option value="20">20 FPS</option>
+    <option value="30">30 FPS</option>
+  </select>
+  <button id="go" disabled>Encode Now</button>
+</div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <button id="bSlow">-</button>
+    <button id="bFast">+</button>
+    <button id="bPause">Pause</button>
+    <button id="bStop">Stop</button>
+  </div>
+</div>
+<script>
+"use strict";
+const C=192,R=108,CX=(C-1)>>1,CY=(R-1)>>1,CT=3,CB=R-4,CL=8,CR=C-44;
+const RES=4*49+4*7+4*7+5*25+4*36,DC=C*R-RES;
+const RS_N=195,SC=Math.floor(((DC*2)>>3)/RS_N),PBF=SC*160,TB=12,TR=7,TC=TB*TR,TS=DC-TC;
+const PAL=[[0,0,0],[0,255,255],[255,0,255],[255,255,0],[255,255,255]];
+
+const TPL=new Uint8Array(R*C).fill(4),DIDX=new Int32Array(DC);
+(()=>{
+  const m=new Uint8Array(R*C);
+  for(const[r0,c0]of[[0,0],[0,C-7],[R-7,C-7],[R-7,0]])
+    for(let dr=0;dr<7;dr++)for(let dc=0;dc<7;dc++){
+      const i=(r0+dr)*C+c0+dc,d=Math.max(Math.abs(dr-3),Math.abs(dc-3));
+      m[i]=1;TPL[i]=(d===3||d<=1)?0:4;
+    }
+  for(let r=0;r<R;r++)if(r<7||r>=R-7)for(const c of[7,C-8])m[r*C+c]=1;
+  for(const r of[7,R-8])for(let c=0;c<C;c++)if(c<7||c>=C-7)m[r*C+c]=1;
+  for(const[cr,cc]of[[CY,CX],[3,CX],[R-4,CX],[CY,3],[CY,C-4]])
+    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+      const i=(cr+dr)*C+cc+dc;m[i]=1;TPL[i]=(Math.abs(dr)<=1&&Math.abs(dc)<=1)?0:4;
+    }
+  for(const r of[CT,CB])for(const s of[CL,CR])for(let i=0;i<36;i++){const k=r*C+s+i;m[k]=1;TPL[k]=i&3;}
+  let k=0;for(let i=0;i<m.length;i++)if(!m[i])DIDX[k++]=i;
+})();
+
+const W_SRC=`"use strict";
+const HS=9,NS=24,RN=195,RK=171,BS=162,CRB=160,U32L=41,HM=0xA0;
+const M64=0xFFFFFFFFFFFFFFFFn,C1=0x9E3779B97F4A7C15n,C2=0xBF58476D1CE4E5B9n,C3=0x94D049BB133111EBn;
+const GE=new Uint8Array(512),GL=new Uint8Array(256);
+for(let i=0,x=1;i<255;i++){GE[i]=x;GL[x]=i;x<<=1;if(x&256)x^=0x11D;}
+for(let i=255;i<512;i++)GE[i]=GE[i-255];
+const gm=(a,b)=>(a&&b)?GE[GL[a]+GL[b]]:0;
+let g=[1];
+for(let i=0;i<NS;i++){const n=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){n[j]^=g[j];n[j+1]^=gm(g[j],GE[i]);}g=n;}
+const FB=new Uint8Array(256*NS);
+for(let f=1;f<256;f++)for(let j=0;j<NS;j++)FB[f*NS+j]=gm(f,g[j+1]);
+const CT=new Uint32Array(256);
+for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CT[i]=c>>>0;}
+function crc16(u8,o){let c=-1;for(let i=0;i<BS;i++)c=CT[(c^u8[o+i])&255]^(c>>>8);return((~c)>>>0)&65535;}
+function rsEnc(msg,out,off){
+  out.set(msg,off);const r=out.subarray(off+RK,off+RN);r.fill(0);
+  for(let c=0;c<RK;c++){const row=(msg[c]^r[0])*NS;for(let j=0;j<NS-1;j++)r[j]=r[j+1]^FB[row+j];r[NS-1]=FB[row+NS-1];}
+}
+function zstdRaw(p){
+  const l=p.length,M=131072,nb=Math.max(1,Math.ceil(l/M)),o=new Uint8Array(9+nb*3+l);
+  o.set([0x28,0xB5,0x2F,0xFD,0xA0,l&255,(l>>>8)&255,(l>>>16)&255,(l>>>24)&255]);
+  for(let b=0,sp=0,dp=9;b<nb;b++){
+    const cl=Math.min(M,l-sp),h=(cl<<3)|(b===nb-1?1:0);
+    o[dp++]=h&255;o[dp++]=(h>>>8)&255;o[dp++]=(h>>>16)&255;
+    if(cl){o.set(p.subarray(sp,sp+cl),dp);sp+=cl;dp+=cl;}
+  }
+  return o;
+}
+async function compress(w){
+  if(typeof CompressionStream!=="undefined"&&w.length>=256){
+    try{
+      const cs=new CompressionStream("gzip"),wr=cs.writable.getWriter(),rp=new Response(cs.readable).arrayBuffer();
+      for(let o=0;o<w.length;o+=65536){
+        await wr.write(w.subarray(o,Math.min(w.length,o+65536)));
+        self.postMessage({t:"p",m:"Gzip "+Math.round(Math.min(1,o/w.length)*100)+"%"});
+      }
+      await wr.close();const gz=new Uint8Array(await rp);
+      if(gz.length<w.length*0.95)return{f:gz,c:"GZIP"};
+    }catch(_){}
+  }
+  return{f:zstdRaw(w),c:"ZSTD-RAW"};
+}
+let blkU32=null,tot=0,gfRun=false,gfPause=false,seed=1,pool=0,gfTimer=0;
+const xBuf=new ArrayBuffer(U32L*4),xU32=new Uint32Array(xBuf),xU8=new Uint8Array(xBuf),msg=new Uint8Array(RK);
+function gfTick(){
+  if(!gfRun)return;
+  if(gfPause){gfTimer=setTimeout(gfTick,40);return;}
+  const out=new Uint8Array(25*RN);let cnt=0,t0=performance.now();
+  const mw=(tot+63)>>>6;
+  while(seed<=pool&&cnt<25&&performance.now()-t0<5.5){
+    xU32.fill(0);let st=BigInt(seed>>>0),any=0;
+    for(let w=0;w<mw;w++){
+      st=(st+C1)&M64;let z=st;
+      z=((z^(z>>30n))*C2)&M64;z=((z^(z>>27n))*C3)&M64;z=(z^(z>>31n))&M64;
+      if(w===mw-1){const r=tot&63;if(r)z&=(1n<<BigInt(r))-1n;}
+      if(!z)continue;any=1;const bs=w<<6;
+      for(let lo=Number(z&0xFFFFFFFFn)>>>0;lo;){const lb=(lo&-lo)>>>0,o=(bs+31-Math.clz32(lb))*U32L;for(let k=0;k<U32L;k++)xU32[k]^=blkU32[o+k];lo=(lo^lb)>>>0;}
+      for(let hi=Number((z>>32n)&0xFFFFFFFFn)>>>0;hi;){const lb=(hi&-hi)>>>0,o=(bs+63-Math.clz32(lb))*U32L;for(let k=0;k<U32L;k++)xU32[k]^=blkU32[o+k];hi=(hi^lb)>>>0;}
+    }
+    if(!any){const o=((seed>>>0)%tot)*U32L;for(let k=0;k<U32L;k++)xU32[k]=blkU32[o+k];}
+    const c16=crc16(xU8,0);
+    msg.set([HM|3,(seed>>>16)&255,(seed>>>8)&255,seed&255,(tot>>>16)&255,(tot>>>8)&255,tot&255,(c16>>>8)&255,c16&255]);
+    msg.set(xU8.subarray(0,BS),HS);
+    rsEnc(msg,out,cnt*RN);seed++;cnt++;
+  }
+  if(cnt){const tr=cnt===25?out:out.slice(0,cnt*RN);self.postMessage({t:"g",b:tr.buffer,n:cnt},[tr.buffer]);}
+  if(seed<=pool)gfTimer=setTimeout(gfTick,6);else{gfRun=false;self.postMessage({t:"gd"});}
+}
+self.onmessage=async e=>{
+  const d=e.data;
+  if(d.cmd==="stop"){gfRun=false;clearTimeout(gfTimer);return;}
+  if(d.cmd==="pause"){gfPause=d.v;return;}
+  if(d.cmd==="gf2"){gfRun=true;gfPause=false;seed=1;pool=d.pool;clearTimeout(gfTimer);gfTimer=setTimeout(gfTick,10);return;}
+  if(d.cmd==="prep"){
+    gfRun=false;clearTimeout(gfTimer);
+    const raw=new Uint8Array(d.buf),nb=new TextEncoder().encode(d.name);
+    const wr=new Uint8Array(2+nb.length+raw.length);
+    wr[0]=(nb.length>>>8)&255;wr[1]=nb.length&255;wr.set(nb,2);wr.set(raw,2+nb.length);
+    const{f,c}=await compress(wr);
+    tot=Math.ceil(f.length/CRB);
+    blkU32=new Uint32Array(tot*U32L);const bu8=new Uint8Array(blkU32.buffer),l1=new Uint8Array(tot*RN);
+    for(let id=0;id<tot;id++){
+      const s=id*CRB,cl=Math.min(CRB,f.length-s),o=id*U32L*4;
+      bu8[o]=(cl>>>8)&255;bu8[o+1]=cl&255;bu8.set(f.subarray(s,s+cl),o+2);
+      const c16=crc16(bu8,o);
+      msg.set([HM,(id>>>16)&255,(id>>>8)&255,id&255,(tot>>>16)&255,(tot>>>8)&255,tot&255,(c16>>>8)&255,c16&255]);
+      msg.set(bu8.subarray(o,o+BS),HS);
+      rsEnc(msg,l1,id*RN);
+      if((id&511)===0)self.postMessage({t:"p",m:"RS "+Math.round((id/tot)*100)+"%"});
+    }
+    self.postMessage({t:"ok",os:raw.length,fs:f.length,c,tot,l1:l1.buffer},[l1.buffer]);
+  }
+};`;
+
+const worker=new Worker(URL.createObjectURL(new Blob([W_SRC],{type:"application/javascript"})));
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d",{alpha:false});
+const off=document.createElement("canvas");off.width=C;off.height=R;
+const octx=off.getContext("2d",{alpha:false}),oimg=octx.createImageData(C,R),syms=new Uint8Array(R*C);
+
+let prep=null,fnt=[],gfDone=false,run=false,paused=false,raf=0,wl=null;
+let hz=60,hold=4,man=false,tick=0,lastTs=0,dtAvg=16.67,hzN=0,cur=0,loop=1,fid=0,times=[],G={};
+
+function pack(list,id){
+  syms.set(TPL);let p=0;
+  for(const sl of list)for(let i=0;i<RS_N;i++){
+    const b=sl[i];
+    syms[DIDX[p++]]=(b>>>6)&3;syms[DIDX[p++]]=(b>>>4)&3;syms[DIDX[p++]]=(b>>>2)&3;syms[DIDX[p++]]=b&3;
+  }
+  while(p<DC)syms[DIDX[p++]]=0;
+  let f=id&255||1,t12=(f<<4)|(((f>>>4)^(f&15)^10)&15),tp=TS;
+  for(let r=0;r<TR;r++)for(let b=0;b<TB;b++)syms[DIDX[tp++]]=((t12>>>(11-b))&1)?3:0;
+  const px=oimg.data;
+  for(let i=0;i<syms.length;i++){const c=PAL[syms[i]],k=i<<2;px[k]=c[0];px[k+1]=c[1];px[k+2]=c[2];px[k+3]=255;}
+  octx.putImageData(oimg,0,0);
+}
+
+function resize(){
+  const W=Math.max(1,innerWidth|0),H=Math.max(1,innerHeight|0),rot=H>W;
+  $("stage").classList.toggle("rot",rot);
+  cv.width=W;cv.height=H;
+  const sw=rot?H:W,sh=rot?W:H,sm=sh<480,hp=sm?26:40,q=sm?10:16,sp=sm?8:16;
+  const cell=Math.max(2,Math.floor(Math.min((sw-2*(q+sp))/C,(sh-2*hp)/R)));
+  const gw=C*cell,gh=R*cell,x0=(sw-gw)>>1,y0=(sh-gh)>>1;
+  G={W,H,sw,sh,rot,cell,gw,gh,x0,y0,q};
+  ctx.setTransform(1,0,0,1,0,0);
+  if(rot){ctx.translate(W,0);ctx.rotate(Math.PI/2);}
+  ctx.imageSmoothingEnabled=false;
+  ctx.fillStyle="#1a1a1a";ctx.fillRect(0,0,sw,sh);
+  ctx.fillStyle="#fff";ctx.fillRect(x0-q,y0-q,gw+q*2,gh+q*2);
+  if(run)ctx.drawImage(off,x0,y0,gw,gh);
+}
+addEventListener("resize",()=>{if(run)resize();});screen.orientation?.addEventListener?.("change",()=>{if(run)resize();});
+
+function draw(ts){
+  const act=loop===1?prep.l1:(fnt.length>=SC?fnt:prep.l1);
+  const tgt=act===fnt?prep.pool:prep.tot,lbl=loop===1?"RAW L1":(act===fnt?"GF2":"RAW");
+  if(cur>=act.length){cur=0;if(act===prep.l1||gfDone)loop++;}
+  const take=Math.min(SC,Math.max(1,act.length-cur)),sl=new Array(SC);
+  for(let k=0;k<SC;k++)sl[k]=act[(cur+k)%act.length];
+  fid=(fid%255)+1;pack(sl,fid);
+  const pkt=Math.min(tgt,cur+take);cur+=take;if(cur>=tgt){cur=0;loop++;}
+  times.push(ts);if(times.length>60)times.shift();
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(off,G.x0,G.y0,G.gw,G.gh);
+  const fpsNow=times.length>2?((times.length-1)*1000)/(times[times.length-1]-times[0]):hz/hold;
+  const topH=Math.max(1,G.y0-G.q),botY=G.y0+G.gh+G.q;
+  ctx.fillStyle="#1a1a1a";ctx.fillRect(0,0,G.sw,topH);ctx.fillRect(0,botY,G.sw,Math.max(1,G.sh-botY));
+  ctx.font="600 12px monospace";ctx.textBaseline="middle";ctx.fillStyle="#6f9";
+  ctx.fillText(`AIRGRID ${C}x${R} | ${lbl} L${loop} | ${pkt}/${tgt} | ${fpsNow.toFixed(1)}fps (~${((fpsNow*PBF)/1024).toFixed(1)}KB/s)`,Math.max(8,G.x0-G.q),topH/2);
+}
+
+function step(ts){
+  if(!run)return;raf=requestAnimationFrame(step);
+  if(lastTs&&hzN<30){
+    const dt=ts-lastTs;if(dt>=3&&dt<=50){dtAvg=hzN?dtAvg*.85+dt*.15:dt;if(++hzN===30){
+      const m=1000/dtAvg;hz=[60,75,90,120,144,165,240].find(s=>Math.abs(m-s)/s<.05)||Math.round(m);
+      if(!man)hold=Math.max(1,Math.round(hz/parseFloat($("fps").value)));
+    }}
+  }
+  lastTs=ts;if(paused)return;
+  if(tick===0)draw(ts);tick=(tick+1)%hold;
+}
+
+worker.onmessage=e=>{
+  const m=e.data;
+  if(m.t==="p"){$("info").textContent=m.m;return;}
+  if(m.t==="g"){const u=new Uint8Array(m.b);for(let i=0;i<m.n;i++)fnt.push(u.subarray(i*RS_N,(i+1)*RS_N));return;}
+  if(m.t==="gd"){gfDone=true;return;}
+  if(m.t==="ok"){
+    const f=new Uint8Array(m.l1),l1=new Array(m.tot);
+    for(let i=0;i<m.tot;i++)l1[i]=f.subarray(i*RS_N,(i+1)*RS_N);
+    prep={l1,tot:m.tot,pool:Math.min(3000,Math.max(360,m.tot+180)),c:m.c};
+    $("info").textContent=`${m.c} | ${m.os}B -> ${m.fs}B (${m.tot} chunks)`;
+    $("go").disabled=false;
+  }
+};
+
+$("fi").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $("go").disabled=true;$("info").textContent="Reading...";
+  const buf=await f.arrayBuffer();
+  worker.postMessage({cmd:"prep",buf,name:f.name},[buf]);
+};
+
+async function start(){
+  if(!prep||run)return;
+  hz=60;hold=Math.max(1,Math.round(60/parseFloat($("fps").value)));
+  man=false;tick=0;lastTs=0;hzN=0;cur=0;loop=1;fid=0;paused=false;times=[];fnt=[];gfDone=false;
+  $("bPause").textContent="Pause";$("ui").style.display="none";$("stage").style.display="block";run=true;
+  try{await document.documentElement.requestFullscreen({navigationUI:"hide"});}catch(_){}
+  try{await screen.orientation.lock("landscape");}catch(_){}
+  try{if("wakeLock"in navigator)wl=await navigator.wakeLock.request("screen");}catch(_){}
+  resize();worker.postMessage({cmd:"gf2",pool:prep.pool});raf=requestAnimationFrame(step);
+}
+function stop(){
+  run=false;cancelAnimationFrame(raf);worker.postMessage({cmd:"stop"});
+  if(wl){wl.release().catch(()=>{});wl=null;}
+  try{screen.orientation.unlock();}catch(_){}
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  $("stage").style.display="none";$("ui").style.display="flex";
+}
+$("go").onclick=start;$("bStop").onclick=stop;
+$("bFast").onclick=()=>{man=true;hold=Math.max(1,hold-1);tick=0;};
+$("bSlow").onclick=()=>{man=true;hold++;tick=0;};
+$("bPause").onclick=()=>{paused=!paused;$("bPause").textContent=paused?"Resume":"Pause";worker.postMessage({cmd:"pause",v:paused});};
+addEventListener("keydown",e=>{
+  if(!run)return;
+  const k=e.key.toLowerCase();
+  if(k==="q"||k==="escape")stop();
+  else if(k==="+"||k==="=")$("bFast").click();
+  else if(k==="-"||k==="_")$("bSlow").click();
+  else if(k===" "){e.preventDefault();$("bPause").click();}
+});
+</script>
+</body>
+</html>

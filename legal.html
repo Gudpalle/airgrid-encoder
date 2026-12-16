@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AirGrid — Privacy Policy &amp; Terms and Conditions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05070c;
+    --bg-card: rgba(13, 18, 30, 0.78);
+    --bg-elev: rgba(15, 23, 42, 0.72);
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.30);
+    --accent: #69f0ae;
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.12);
+    --amber: #fbbf24;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --font-display: 'Space Grotesk', system-ui, -apple-system, Segoe UI, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.72;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 16% 12%, rgba(56, 189, 248, 0.11), transparent 45%),
+      radial-gradient(circle at 84% 78%, rgba(105, 240, 174, 0.08), transparent 46%),
+      radial-gradient(circle at 50% 45%, rgba(232, 121, 249, 0.04), transparent 58%);
+  }
+
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    background: rgba(5, 7, 12, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    box-shadow: 0 0 14px rgba(105, 240, 174, 0.75);
+  }
+
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    background: var(--cyan-dim);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.72);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.18s, background 0.18s, color 0.18s;
+  }
+
+  .pill-btn:hover {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.12);
+    color: #ffffff;
+  }
+
+  .pill-btn.mint {
+    border-color: rgba(105, 240, 174, 0.35);
+    color: var(--accent);
+    background: rgba(105, 240, 174, 0.09);
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .doc-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  @media (max-width: 600px) {
+    .navbar { padding: 12px 16px; }
+    .doc-card { padding: 22px 18px; border-radius: 16px; }
+  }
+
+  .doc-header {
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 55%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 26px;
+    margin-bottom: 10px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 16px;
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .meta-grid strong { color: var(--text); font-weight: 600; }
+
+  .meta-grid a { color: var(--cyan); text-decoration: none; }
+  .meta-grid a:hover { text-decoration: underline; }
+
+  h3 {
+    font-family: var(--font-display);
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 22px;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: #cbd5e1;
+    font-size: 14.5px;
+    margin-bottom: 12px;
+  }
+
+  p strong, li strong { color: var(--text); }
+
+  ul, ol {
+    padding-left: 22px;
+    margin-bottom: 14px;
+    color: #cbd5e1;
+    font-size: 14.5px;
+  }
+
+  li { margin-bottom: 7px; }
+
+  .callout {
+    margin: 14px 0 18px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    color: #fde68a;
+    font-size: 13.5px;
+  }
+
+  .callout strong { color: #fef3c7; }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--bg-elev);
+    color: var(--cyan);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+
+  a.inline-link {
+    color: var(--cyan);
+    text-decoration: none;
+  }
+  a.inline-link:hover { text-decoration: underline; }
+
+  .footer-note {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <a class="brand" href="#top">
+    <span class="brand-dot"></span>
+    <span>AirGrid</span>
+    <span class="brand-tag">LEGAL</span>
+  </a>
+  <nav class="nav-links" aria-label="Legal navigation">
+    <a class="pill-btn" href="#privacy-policy">Privacy Policy</a>
+    <a class="pill-btn" href="#terms-and-conditions">Terms &amp; Conditions</a>
+    <a class="pill-btn mint" href="encoding.html">Open Encoder</a>
+  </nav>
+</header>
+
+<main class="container" id="top">
+
+  <!-- PRIVACY POLICY -->
+  <article class="doc-card" id="privacy-policy">
+    <div class="doc-header">
+      <h2>Privacy Policy — AirGrid</h2>
+      <div class="meta-grid">
+        <div><strong>Effective Date:</strong> December 12, 2026</div>
+        <div><strong>Developer / Publisher:</strong> Krushnakumar Gudpalle</div>
+        <div><strong>Contact:</strong> <a href="mailto:Officialgudpalle@gmail.com">Officialgudpalle@gmail.com</a></div>
+        <div><strong>Location:</strong> Latur, Maharashtra, India</div>
+      </div>
+      <p style="margin-top:10px;margin-bottom:0;"><strong>Applies To:</strong> AirGrid Android Application and AirGrid Offline HTML Encoder (collectively, <strong>"AirGrid"</strong> or the <strong>"Service"</strong>)</p>
+    </div>
+
+    <h3>1. Overview &amp; Zero-Server Architecture</h3>
+    <p>AirGrid is an offline optical file transfer utility that encodes files into visual colour matrices on a sender's screen and decodes them using a receiver's camera or local video file. <strong>AirGrid operates locally on your device.</strong> We do not operate file-transfer servers, and we do not collect, transmit, store, inspect, or have access to any files, filenames, or payloads transferred using AirGrid.</p>
+
+    <h3>2. Information We Do Not Collect</h3>
+    <p>Because core encoding and decoding happen entirely in your device's local memory (RAM) and local storage, Krushnakumar Gudpalle does <strong>not</strong> collect:</p>
+    <ul>
+      <li>Files, documents, images, videos, or text encoded or decoded through AirGrid.</li>
+      <li>Filenames, file sizes, or SHA-256 hashes generated during transfers.</li>
+      <li>Camera frames, live camera feeds, or recorded videos processed by the decoder.</li>
+      <li>Personal identifiers (such as name, phone number, address, contacts, or location) inside the core offline workflow.</li>
+    </ul>
+
+    <h3>3. Device Permissions &amp; How They Are Used</h3>
+    <p>To function locally on Android, the AirGrid app requests only the permissions strictly necessary for optical transfer:</p>
+    <ul>
+      <li><strong>Camera (<code>CAMERA</code>):</strong> Used solely to capture real-time optical frames of the AirGrid colour matrix on a sender's screen. All camera frames are processed transiently in volatile memory (RAM) and immediately discarded. AirGrid does not record, save, or upload camera feeds.</li>
+      <li><strong>Storage / Media Access:</strong> Used solely when you explicitly select a recorded MP4 video for offline decoding, or when saving a reconstructed file to your device's local <code>Downloads/AirTransfer/</code> folder.</li>
+      <li><strong>Screen Wake Lock:</strong> Used to keep the display awake while an active transfer is in progress so the optical stream is not interrupted.</li>
+    </ul>
+    <p>The <strong>AirGrid HTML Encoder</strong> runs locally inside your web browser's RAM using client-side Web Workers. No file data is ever uploaded to a remote server.</p>
+
+    <h3>4. Payments &amp; Third-Party Platform Services</h3>
+    <ul>
+      <li><strong>Google Play Billing (In-App Purchases):</strong> If you purchase a Pro upgrade or licence through Google Play, payment processing, billing information, and purchase receipts are handled directly by Google LLC under Google's Privacy Policy. We do not receive or store your card, UPI, or bank details; the app only verifies your local purchase entitlement through Google Play Billing APIs.</li>
+      <li><strong>Enterprise / Offline Licences:</strong> If you purchase a commercial offline licence directly from us, we collect only the business contact and invoicing details you voluntarily provide to issue your invoice and licence key.</li>
+      <li><strong>Crash Reports &amp; Store Diagnostics:</strong> If you opt in through your Android device settings, Google Play may share anonymised crash logs and basic device telemetry (such as OS version and crash stack trace) with us solely to fix bugs and improve stability. These diagnostics never include your transferred files.</li>
+    </ul>
+
+    <h3>5. Data Security &amp; Visual Privacy</h3>
+    <p>AirGrid does not transmit your files over Wi-Fi, Bluetooth, mobile data, or the internet. However, because AirGrid displays encoded data visually on a screen, <strong>any person or camera with a direct line of sight to the screen during transmission could potentially capture the optical stream.</strong> You are solely responsible for ensuring physical privacy during transfers and for securing reconstructed files stored in your device's <code>Downloads/AirTransfer/</code> directory.</p>
+
+    <h3>6. Responsibility for Transferred Files</h3>
+    <p>All files selected, compressed, encoded, displayed, scanned, decoded, or stored using AirGrid remain strictly under the control of the sender and receiver. Because we have no technical visibility into or control over transferred content, <strong>Krushnakumar Gudpalle assumes no responsibility or liability for the legality, ownership, confidentiality, accuracy, or content of any file transferred via AirGrid.</strong></p>
+
+    <h3>7. Children's Privacy</h3>
+    <p>AirGrid is a general-purpose utility and does not knowingly collect personal data from children under 18 years of age (or the applicable age of digital consent in your jurisdiction). If you believe personal information has been submitted to us directly via email support by a minor, contact us at <a class="inline-link" href="mailto:Officialgudpalle@gmail.com">Officialgudpalle@gmail.com</a> and we will delete it promptly.</p>
+
+    <h3>8. Your Privacy Rights</h3>
+    <p>In accordance with applicable data protection laws—including India's Digital Personal Data Protection Act, 2023—you have the right to request access to, correction of, or erasure of any personal information you have directly provided to us (such as support emails or commercial invoicing records) by writing to <a class="inline-link" href="mailto:Officialgudpalle@gmail.com">Officialgudpalle@gmail.com</a>. Because we do not collect or store transferred files, we cannot access, retrieve, or delete files saved locally on your device.</p>
+
+    <h3>9. Changes to This Privacy Policy</h3>
+    <p>We may update this Privacy Policy periodically to reflect app updates or legal requirements, with an updated Effective Date.</p>
+
+    <h3>10. Grievance &amp; Contact Information</h3>
+    <p style="margin-bottom:0;">
+      <strong>Grievance Officer / Support:</strong> Krushnakumar Gudpalle<br>
+      <strong>Email:</strong> <a class="inline-link" href="mailto:Officialgudpalle@gmail.com">Officialgudpalle@gmail.com</a><br>
+      <strong>Location:</strong> Latur, Maharashtra, India
+    </p>
+  </article>
+
+  <!-- TERMS AND CONDITIONS -->
+  <article class="doc-card" id="terms-and-conditions">
+    <div class="doc-header">
+      <h2>Terms and Conditions — AirGrid</h2>
+      <div class="meta-grid">
+        <div><strong>Effective Date:</strong> December 12, 2026</div>
+        <div><strong>Developer / Publisher:</strong> Krushnakumar Gudpalle</div>
+        <div><strong>Contact:</strong> <a href="mailto:Officialgudpalle@gmail.com">Officialgudpalle@gmail.com</a></div>
+        <div><strong>Jurisdiction:</strong> Latur, Maharashtra, India</div>
+      </div>
+    </div>
+
+    <p>By downloading, installing, accessing, or using the AirGrid Android application or the AirGrid HTML Encoder (collectively, <strong>"AirGrid"</strong>), you agree to be bound by these Terms and Conditions. If you do not agree, do not use AirGrid.</p>
+
+    <h3>1. Nature of the Service</h3>
+    <p>AirGrid is a strictly offline, general-purpose optical data-transport utility that converts user-selected files into visual patterns and decodes them locally on a receiving device. Krushnakumar Gudpalle acts solely as a provider of local software tools and does not host, transmit over networks, monitor, endorse, or control any data transferred between users.</p>
+
+    <h3>2. Complete Responsibility of Sender and Receiver</h3>
+    <div class="callout">
+      <strong>Whatever files are transferred using AirGrid are the sole and complete responsibility of the sender and the receiver, assuming that the sender holds complete legal rights and authorisation to transfer those files.</strong>
+    </div>
+    <p>By using AirGrid to send or receive any file, you expressly acknowledge, represent, and warrant that:</p>
+    <ol>
+      <li><strong>Full Legal Rights &amp; Ownership:</strong> The sender holds complete legal ownership, copyright, licence, or explicit written authorisation to copy, encode, transmit, and share the transferred file(s), and that the transfer does not infringe any third-party intellectual property, privacy, contractual, or proprietary rights.</li>
+      <li><strong>Organisational &amp; Policy Compliance:</strong> If you use AirGrid in a workplace, corporate, government, academic, or restricted environment, you have explicit authorisation from your employer, client, or data owner to transfer the files off the source device. AirGrid must <strong>never</strong> be used to bypass corporate Data Loss Prevention (DLP) controls, non-disclosure agreements (NDAs), confidentiality obligations, or security policies without written approval.</li>
+      <li><strong>Receiver Verification:</strong> The receiver is solely responsible for verifying the identity of the sender and the safety of any received file (including scanning received files for malware or executable risks) before opening or sharing them.</li>
+      <li><strong>Physical Line-of-Sight Security:</strong> Both sender and receiver are solely responsible for securing the physical surroundings during an optical transfer so unauthorised observers or cameras cannot record the screen.</li>
+    </ol>
+
+    <h3>3. Prohibited Uses</h3>
+    <p>You agree <strong>not</strong> to use AirGrid to encode, transfer, receive, or distribute:</p>
+    <ul>
+      <li>Unauthorised copies of copyrighted material, pirated software, or content violating intellectual property laws.</li>
+      <li>Stolen trade secrets, confidential employer/client data, or classified information transferred without explicit authorisation.</li>
+      <li>Malware, viruses, spyware, ransomware, or malicious scripts intended to harm any device or network.</li>
+      <li>Any illegal, obscene, defamatory, or unlawful content prohibited under the Information Technology Act, 2000, or any other applicable local, national, or international law.</li>
+    </ul>
+
+    <h3>4. Licence &amp; Intellectual Property Protection</h3>
+    <ul>
+      <li><strong>Android Application:</strong> Subject to your compliance with these Terms, Krushnakumar Gudpalle grants you a limited, non-exclusive, non-transferable, revocable licence to use the AirGrid Android application for lawful personal or authorised commercial use. All rights, title, and interest in the AirGrid name, logo, user interface, vision pipeline, and native decoder binaries remain the exclusive property of Krushnakumar Gudpalle. You may <strong>not</strong> reverse-engineer, decompile, disassemble, extract native libraries from, redistribute, or create derivative works of the AirGrid Android application except to the extent expressly permitted by applicable law.</li>
+      <li><strong>HTML Encoder:</strong> The standalone AirGrid HTML Encoder is provided for local client-side use to generate optical streams compatible with AirGrid. You may not misrepresent it as your own product or strip its legal notices.</li>
+    </ul>
+
+    <h3>5. Paid Upgrades, Licences &amp; Refunds</h3>
+    <ul>
+      <li>Optional Pro features purchased via Google Play are subject to Google Play's billing terms and refund policies.</li>
+      <li>Commercial or enterprise offline licence keys are governed by the seat count, validity period, and invoice terms agreed at the time of purchase and may not be shared or resold outside the licensed organisation.</li>
+    </ul>
+
+    <h3>6. Disclaimer of Warranties ("As-Is")</h3>
+    <p>AirGrid is provided on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis, without warranties of any kind—express, implied, or statutory—including implied warranties of merchantability, fitness for a particular purpose, or non-infringement. While AirGrid includes Reed-Solomon error correction, fountain coding, and SHA-256 verification to assist transfer reliability, we do not guarantee uninterrupted, error-free, or successful decoding on every screen, camera, or lighting condition. <strong>Always retain original backups of important files; never rely on AirGrid as your sole copy.</strong></p>
+
+    <h3>7. Limitation of Liability</h3>
+    <p>To the maximum extent permitted by applicable law, Krushnakumar Gudpalle shall <strong>not</strong> be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including data loss, corrupted files, unauthorised disclosure of confidential information, employment termination, regulatory fines, or business interruption—arising out of or relating to your use of or inability to use AirGrid or any files transferred through it. In no event shall our total aggregate liability exceed the amount you actually paid to us for AirGrid in the twelve (12) months preceding the claim (or ₹500 if you used the free version).</p>
+
+    <h3>8. Indemnification</h3>
+    <p>You agree to defend, indemnify, and hold harmless Krushnakumar Gudpalle and its affiliates from and against any and all claims, damages, losses, liabilities, regulatory penalties, and legal expenses (including reasonable advocate fees) arising out of or related to: (a) any file you encode, send, receive, or store using AirGrid; (b) any breach of your warranty that you hold full legal rights and authorisation to transfer such files; (c) any violation of third-party intellectual property, privacy, or employer confidentiality obligations; or (d) your breach of these Terms.</p>
+
+    <h3>9. Termination</h3>
+    <p>We reserve the right to suspend or revoke your licence to use AirGrid if you violate these Terms. Sections 2, 3, 4, 6, 7, 8, and 10 shall survive termination.</p>
+
+    <h3>10. Governing Law &amp; Dispute Resolution</h3>
+    <p>These Terms shall be governed by and construed in accordance with the laws of <strong>India</strong>. Any dispute arising out of or relating to these Terms or AirGrid shall be subject to the exclusive jurisdiction of the competent courts located in <strong>Latur, Maharashtra, India</strong>.</p>
+
+    <h3>11. Contact</h3>
+    <p style="margin-bottom:0;">Questions regarding these Terms may be sent to <a class="inline-link" href="mailto:Officialgudpalle@gmail.com">Officialgudpalle@gmail.com</a>.</p>
+  </article>
+
+  <div class="footer-note">AirGrid • Publisher: Krushnakumar Gudpalle • Latur, Maharashtra, India • Officialgudpalle@gmail.com</div>
+</main>
+
+</body>
+</html>

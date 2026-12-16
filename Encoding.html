@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AirGrid Optical Encoder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05070c;
+    --bg-card: rgba(13, 18, 30, 0.74);
+    --bg-input: rgba(7, 11, 20, 0.85);
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --accent: #69f0ae;
+    --accent-dim: rgba(105, 240, 174, 0.12);
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.12);
+    --magenta: #e879f9;
+    --amber: #fbbf24;
+    --danger: #fb7185;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --font-display: 'Space Grotesk', system-ui, -apple-system, Segoe UI, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    touch-action: manipulation;
+  }
+
+  /* Ambient radial glow + 3D depth-to-surface micro-photon canvas */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.11), transparent 44%),
+      radial-gradient(circle at 82% 80%, rgba(105, 240, 174, 0.09), transparent 46%),
+      radial-gradient(circle at 50% 50%, rgba(232, 121, 249, 0.04), transparent 55%);
+  }
+
+  #bgPhotonCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Setup Shell */
+  #setup {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Top Glass Navbar */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    background: rgba(5, 7, 12, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    box-shadow: 0 0 14px rgba(105, 240, 174, 0.75);
+  }
+
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cyan);
+    background: var(--cyan-dim);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.65);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s, color 0.18s, transform 0.15s;
+  }
+
+  .pill-btn:hover {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .pill-btn.mint {
+    border-color: rgba(105, 240, 174, 0.35);
+    color: var(--accent);
+    background: rgba(105, 240, 174, 0.08);
+  }
+
+  .pill-btn.mint:hover {
+    border-color: var(--accent);
+    background: rgba(105, 240, 174, 0.16);
+  }
+
+  /* Main Center Workspace */
+  .workspace {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px 36px;
+    gap: 16px;
+  }
+
+  /* Zero-Trace Pill Strip */
+  .zero-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-width: 680px;
+  }
+
+  .z-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .z-pill.off {
+    color: #fca5a5;
+    border-color: rgba(251, 113, 133, 0.24);
+    background: rgba(251, 113, 133, 0.06);
+  }
+
+  .z-pill.ok {
+    color: var(--accent);
+    border-color: rgba(105, 240, 174, 0.32);
+    background: rgba(105, 240, 174, 0.09);
+  }
+
+  /* Frosted Glass Panel */
+  .panel {
+    width: 100%;
+    max-width: 640px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 55%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .dropzone {
+    position: relative;
+    border: 1.5px dashed rgba(56, 189, 248, 0.34);
+    border-radius: 14px;
+    padding: 32px 18px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(7, 11, 20, 0.55);
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+    margin-bottom: 18px;
+  }
+
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: rgba(105, 240, 174, 0.07);
+    box-shadow: 0 0 28px rgba(105, 240, 174, 0.12);
+    transform: translateY(-1px);
+  }
+
+  .drop-icon {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 12px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(105, 240, 174, 0.16));
+    border: 1px solid rgba(105, 240, 174, 0.28);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .dropzone strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+
+  .dropzone span {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  #fileInput { display: none; }
+
+  .file-info {
+    display: none;
+    background: rgba(6, 10, 18, 0.85);
+    border: 1px solid rgba(105, 240, 174, 0.28);
+    border-radius: 12px;
+    padding: 13px 15px;
+    margin-bottom: 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    color: #cbd5e1;
+    word-break: break-all;
+  }
+
+  .file-info strong { color: var(--accent); }
+
+  .prep-bar-wrap {
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(148, 163, 184, 0.18);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .prep-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #69f0ae);
+    transition: width 0.12s linear;
+  }
+
+  .codec-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .codec-badge.gzip {
+    background: rgba(105, 240, 174, 0.14);
+    color: var(--accent);
+    border-color: rgba(105, 240, 174, 0.34);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 560px) {
+    .navbar { padding: 12px 14px; }
+    .panel { padding: 20px; }
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .field select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    background: var(--bg-input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.18s;
+  }
+
+  .field select:focus {
+    border-color: var(--cyan);
+  }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  .terms-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 16px 0 12px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .terms-row input {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+  }
+
+  .terms-row a {
+    color: var(--cyan);
+    text-decoration: underline;
+  }
+
+  .btn-main {
+    flex: 1;
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s, opacity 0.15s;
+  }
+
+  .btn-main:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  #btnEncodeNow {
+    background: linear-gradient(135deg, #38bdf8, #69f0ae);
+    color: #041118;
+    box-shadow: 0 8px 26px rgba(56, 189, 248, 0.26);
+  }
+
+  #btnEncodeNow:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .tips {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+
+  .tips strong { color: var(--text); }
+
+  .tips code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: rgba(15, 23, 42, 0.9);
+    color: var(--cyan);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  /* Copy / Paste Source Modal */
+  #codeModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(3, 5, 10, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 720px;
+    background: #0d121e;
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .modal-head h2 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--accent);
+  }
+
+  .modal-steps {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.65;
+    margin-bottom: 12px;
+  }
+
+  .modal-steps code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: #05080f;
+    color: var(--cyan);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+
+  .code-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .code-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .code-tab,
+  .code-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.72);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .code-tab {
+    padding: 7px 12px;
+    border-radius: 8px;
+    font: 600 12px var(--font-sans);
+  }
+
+  .code-tab[aria-selected="true"] {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--cyan);
+  }
+
+  .code-tools {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .code-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .code-icon-btn:hover,
+  .code-icon-btn:focus-visible {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .code-icon-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  #codeArea {
+    width: 100%;
+    height: 260px;
+    resize: vertical;
+    background: #05080f;
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .code-status {
+    min-height: 18px;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* Transmission Stage (Full Screen Landscape on Desktop & Mobile) */
+  #stage {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 60;
+    background: rgb(26, 26, 26);
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    cursor: none;
+  }
+
+  #stage.show-cursor,
+  #stage.is-touch { cursor: default; }
+
+  #txCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  #countdown {
+    position: absolute;
+    inset: 0;
+    z-index: 65;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgb(26, 26, 26);
+  }
+
+  .countdown-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #f1f5f9;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 4vw, 36px);
+    text-align: center;
+    padding: 20px;
+  }
+
+  #stage.portrait-rotated .countdown-inner {
+    transform: rotate(90deg);
+    width: 90vh;
+    width: 90dvh;
+  }
+
+  #countdownValue {
+    color: #69f0ae;
+    font-family: var(--font-mono);
+    font-size: clamp(72px, 16vw, 144px);
+    line-height: 1;
+  }
+
+  /* Always clearly visible transmission control bar */
+  #floatingBar {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    z-index: 70;
+    display: flex;
+    gap: 6px;
+    opacity: 0.96;
+    transition: opacity 0.15s;
+  }
+
+  /* When phone stays in portrait (e.g. iOS Safari or OS lock), rotate bar 90deg to match landscape stream */
+  #stage.portrait-rotated #floatingBar {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    right: calc(6px + env(safe-area-inset-right, 0px));
+    transform-origin: top right;
+    transform: rotate(90deg);
+  }
+
+  #floatingBar:hover { opacity: 1; }
+
+  #floatingBar button {
+    flex: none;
+    min-height: 32px;
+    padding: 6px 11px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    background: rgba(13, 18, 30, 0.95);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+
+  #floatingBar button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(15, 23, 42, 1);
+  }
+
+  #floatingBar #btnStop {
+    border-color: rgba(251, 113, 133, 0.55);
+    color: #fda4af;
+  }
+
+  #floatingBar #btnStop:hover {
+    border-color: #fb7185;
+    color: #ffffff;
+    background: rgba(225, 29, 72, 0.85);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgPhotonCanvas"></canvas>
+
+<div id="setup">
+  <header class="navbar">
+    <div class="nav-left">
+      <a class="brand" href="landing.html" id="backHomeBrand">
+        <span class="brand-dot"></span>
+        <span>AirGrid</span>
+        <span class="brand-tag">ENCODER</span>
+      </a>
+      <a class="pill-btn" href="landing.html" id="backHomeBtn">← Back to Landing</a>
+    </div>
+    <div class="nav-actions">
+      <button type="button" class="pill-btn" id="btnToggleFx">Optical FX: On</button>
+      <button type="button" class="pill-btn" id="btnCopySelf">Copy HTML Code</button>
+      <button type="button" class="pill-btn mint" id="btnDownloadSelf">Download Offline .html</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="zero-strip">
+      <span class="z-pill off">✕ No Internet</span>
+      <span class="z-pill off">✕ No USB</span>
+      <span class="z-pill off">✕ No Bluetooth</span>
+      <span class="z-pill off">✕ No Wi-Fi</span>
+      <span class="z-pill ok">✓ 100% Local RAM • Auto Gzip</span>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h1>AirGrid Optical Encoder</h1>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="drop-icon">↑</div>
+        <strong>Drop any file here or tap to choose</strong>
+        <span>Auto-compressed &amp; encoded purely in your browser — desktop or mobile</span>
+        <input type="file" id="fileInput">
+      </div>
+
+      <div class="file-info" id="fileInfo"></div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="fpsSelect">Target Frame Rate (VSync snapped)</label>
+          <select id="fpsSelect">
+            <option value="12">12 FPS (Safe / mobile &amp; slow LCD)</option>
+            <option value="15" selected>15 FPS (Recommended)</option>
+            <option value="20">20 FPS (Fast — 78.1 KB/s max)</option>
+            <option value="30">30 FPS (Turbo — 117.2 KB/s max)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="terms-row">
+        <input type="checkbox" id="termsAccepted" name="termsAccepted">
+        <span>I have read and agree to the <a href="legal.html">terms and conditions</a>.</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-main" id="btnEncodeNow" disabled>Encode Now</button>
+      </div>
+
+      <div class="tips">
+        <strong>Hotkeys while transmitting:</strong>
+        <code>+</code>/<code>-</code> Speed &nbsp;
+        <code>Space</code> Pause &nbsp;
+        <code>Enter</code> Fullscreen &nbsp;
+        <code>Q</code>/<code>Esc</code> Stop<br>
+        <strong>Display tip:</strong> Set screen brightness to 80–100% and turn off Night Light / True Tone for cleanest 4-color lock.
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Offline Copy & Paste Modal -->
+<div id="codeModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Copy Standalone Offline Encoder</h2>
+      <button type="button" class="pill-btn" id="btnCloseModal">Close</button>
+    </div>
+    <div class="modal-steps">
+      Choose a version, then use the copy or download icon.
+    </div>
+    <div class="code-toolbar">
+      <div class="code-tabs" role="tablist" aria-label="HTML version">
+        <button type="button" class="code-tab" id="tabFullCode" role="tab" aria-selected="true">Full HTML</button>
+        <button type="button" class="code-tab" id="tabMiniCode" role="tab" aria-selected="false">Mini HTML</button>
+      </div>
+      <div class="code-tools">
+        <button type="button" class="code-icon-btn" id="btnCopyCode" aria-label="Copy selected HTML" title="Copy selected HTML">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
+        </button>
+        <button type="button" class="code-icon-btn" id="btnDownloadCode" aria-label="Download selected HTML" title="Download selected HTML">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+        </button>
+      </div>
+    </div>
+    <textarea id="codeArea" readonly spellcheck="false"></textarea>
+    <div class="code-status" id="codeStatus" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="stage">
+  <canvas id="txCanvas"></canvas>
+  <div id="countdown" role="status" aria-live="polite">
+    <div class="countdown-inner">
+      <span>Starting encoding stream in</span>
+      <strong id="countdownValue">5</strong>
+    </div>
+  </div>
+  <div id="floatingBar">
+    <button id="btnSlower" title="Decrease FPS [-]">[-]</button>
+    <button id="btnFaster" title="Increase FPS [+]">[+]</button>
+    <button id="btnPause" title="Pause / Resume [Space]">Pause</button>
+    <button id="btnFs" title="Toggle Fullscreen [Enter]">Fullscreen</button>
+    <button id="btnStop" title="Stop [Q / Esc]">Stop</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* Capture pristine untouched source immediately on load (works 100% offline on file://) */
+const PRISTINE_SELF_HTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+/* ============================================================================
+ * 0. 3D DEPTH-TO-SURFACE MICRO-PHOTON BACKGROUND (PAUSES DURING TRANSMISSION)
+ * ============================================================================ */
+let fxEnabled = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+let photonRafId = 0;
+
+(function initPhotonBackground() {
+  const canvas = document.getElementById("bgPhotonCanvas");
+  const toggleBtn = document.getElementById("btnToggleFx");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const COLORS = [
+    [56, 189, 248],
+    [105, 240, 174],
+    [232, 121, 249],
+    [251, 191, 36]
+  ];
+  const COUNT = 95;
+  const Z_MAX = 1350;
+  const Z_MIN = 55;
+  let w = 0, h = 0, dpr = 1;
+  let mx = 0, my = 0, smx = 0, smy = 0;
+  const photons = [];
+  const ripples = [];
+
+  function spawn(p, randomZ) {
+    const col = COLORS[Math.floor(Math.random() * COLORS.length)];
+    p.x = (Math.random() - 0.5) * 1600;
+    p.y = (Math.random() - 0.5) * 950;
+    p.z = randomZ ? (Z_MIN + Math.random() * (Z_MAX - Z_MIN)) : (Z_MAX - Math.random() * 140);
+    p.pz = p.z;
+    p.vz = 2.6 + Math.random() * 4.2;
+    p.swirl = (Math.random() - 0.5) * 0.008;
+    p.col = col;
+    return p;
+  }
+
+  function resizeBg() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  for (let i = 0; i < COUNT; i++) photons.push(spawn({}, true));
+  resizeBg();
+  window.addEventListener("resize", resizeBg);
+  window.addEventListener("mousemove", e => {
+    mx = (e.clientX / Math.max(1, w) - 0.5) * 70;
+    my = (e.clientY / Math.max(1, h) - 0.5) * 45;
+  });
+
+  function renderStatic() {
+    ctx.clearRect(0, 0, w, h);
+    const cx = w * 0.5, cy = h * 0.5, fov = 520;
+    for (const p of photons) {
+      const s = fov / p.z;
+      const sx = cx + p.x * s;
+      const sy = cy + p.y * s;
+      const r = Math.max(0.55, Math.min(2.1, 1.9 * s));
+      const a = Math.min(0.65, Math.max(0.08, 1 - p.z / Z_MAX));
+      ctx.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function tick() {
+    if (!fxEnabled || running) {
+      photonRafId = 0;
+      return;
+    }
+    photonRafId = requestAnimationFrame(tick);
+    smx += (mx - smx) * 0.05;
+    smy += (my - smy) * 0.05;
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w * 0.5 - smx;
+    const cy = h * 0.5 - smy;
+    const fov = 520;
+
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of photons) {
+      p.pz = p.z;
+      p.z -= p.vz;
+      const ang = p.swirl;
+      const nx = p.x * Math.cos(ang) - p.y * Math.sin(ang);
+      const ny = p.x * Math.sin(ang) + p.y * Math.cos(ang);
+      p.x = nx; p.y = ny;
+
+      if (p.z <= Z_MIN) {
+        const s = fov / Z_MIN;
+        const rx = cx + p.x * s, ry = cy + p.y * s;
+        if (rx > 0 && rx < w && ry > 0 && ry < h && ripples.length < 18) {
+          ripples.push({ x: rx, y: ry, r: 2, maxR: 14 + Math.random() * 10, a: 0.42, col: p.col });
+        }
+        spawn(p, false);
+        continue;
+      }
+
+      const s1 = fov / p.z;
+      const s0 = fov / Math.min(Z_MAX, p.pz + p.vz * 4.5);
+      const x1 = cx + p.x * s1, y1 = cy + p.y * s1;
+      const x0 = cx + p.x * s0, y0 = cy + p.y * s0;
+
+      if (x1 < -40 || x1 > w + 40 || y1 < -40 || y1 > h + 40) {
+        spawn(p, false);
+        continue;
+      }
+
+      const depth = 1 - (p.z - Z_MIN) / (Z_MAX - Z_MIN);
+      const alpha = Math.min(0.85, Math.max(0.06, depth * 0.88));
+      const coreR = Math.max(0.55, Math.min(2.2, 0.5 + depth * 1.7));
+
+      ctx.strokeStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${(alpha * 0.42).toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.5, coreR * 0.72);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      const haloR = Math.min(9.5, coreR * 4.2);
+      const g = ctx.createRadialGradient(x1, y1, 0, x1, y1, haloR);
+      g.addColorStop(0, `rgba(255,255,255,${(alpha * 0.9).toFixed(3)})`);
+      g.addColorStop(0.35, `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${(alpha * 0.55).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${p.col[0]},${p.col[1]},${p.col[2]},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x1, y1, haloR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 0.65;
+      rp.a *= 0.91;
+      if (rp.a < 0.02 || rp.r > rp.maxR) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = `rgba(${rp.col[0]},${rp.col[1]},${rp.col[2]},${rp.a.toFixed(3)})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  window.resumePhotonBg = function () {
+    if (fxEnabled && !running && !photonRafId) photonRafId = requestAnimationFrame(tick);
+    else if (!fxEnabled) renderStatic();
+  };
+
+  window.pausePhotonBg = function () {
+    if (photonRafId) {
+      cancelAnimationFrame(photonRafId);
+      photonRafId = 0;
+    }
+  };
+
+  function syncToggleLabel() {
+    if (toggleBtn) toggleBtn.textContent = fxEnabled ? "Optical FX: On" : "Optical FX: Off";
+  }
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      fxEnabled = !fxEnabled;
+      syncToggleLabel();
+      if (fxEnabled) window.resumePhotonBg();
+      else {
+        window.pausePhotonBg();
+        renderStatic();
+      }
+    });
+  }
+
+  syncToggleLabel();
+  if (fxEnabled) photonRafId = requestAnimationFrame(tick);
+  else renderStatic();
+})();
+
+/* ============================================================================
+ * 1. AIRGRID PROTOCOL CONSTANTS (4-COLOR CMYK ONLY, BIT-EXACT WITH ANDROID)
+ * ============================================================================ */
+const GRID_COLS = 192;
+const GRID_ROWS = 108;
+
+const CX = (GRID_COLS - 1) >> 1;        // 95
+const CY = (GRID_ROWS - 1) >> 1;        // 53
+const CAL_ROW_TOP = 3;
+const CAL_ROW_BOT = GRID_ROWS - 4;      // 104
+const CAL_COL_L = 8;                    // 8..43
+const CAL_COL_R = GRID_COLS - 44;       // 148..183
+const RESERVED_CELLS = 4 * 49 + 4 * 7 + 4 * 7 + 5 * 25 + 4 * 36; // 521
+const DATA_CELL_COUNT = GRID_COLS * GRID_ROWS - RESERVED_CELLS;  // 20215
+
+const HDR_SIZE = 9;
+const RS_NSYM = 24;
+const RS_N = 195;
+const RS_K = RS_N - RS_NSYM;            // 171
+const BLOCK_SIZE = RS_K - HDR_SIZE;     // 162 = 2B length + 160B chunk
+const CHUNK_RAW_BYTES = BLOCK_SIZE - 2; // 160
+const BLOCK_U32_LEN = (BLOCK_SIZE + 3) >> 2; // 41 uint32s (164 bytes)
+
+const PKT_RAW = 0;
+const PKT_GF2 = 3;
+const HDR_MAGIC = 0xA0;
+
+const SLICES_COLOR = Math.floor(((DATA_CELL_COUNT * 2) >> 3) / RS_N); // 25
+const USED_DATA_CELLS_COLOR = SLICES_COLOR * RS_N * 4;                // 19500
+const PAYLOAD_PER_FRAME_COLOR = SLICES_COLOR * CHUNK_RAW_BYTES;       // 4000
+
+const TAG_BITS = 12;
+const TAG_REPS = 7;
+const TAG_CELLS = TAG_BITS * TAG_REPS; // 84
+const HAS_FRAME_TAG = (DATA_CELL_COUNT - USED_DATA_CELLS_COLOR) >= TAG_CELLS;
+const TAG_START = DATA_CELL_COUNT - TAG_CELLS;
+
+const PALETTE_RGB = [
+  [0, 0, 0],       // 0 (00): Black
+  [0, 255, 255],   // 1 (01): Cyan
+  [255, 0, 255],   // 2 (10): Magenta
+  [255, 255, 0],   // 3 (11): Yellow
+  [255, 255, 255]  // 4     : White (fiducials / guard bands)
+];
+
+const QUIET_PX = 20;
+const HUD_MARGIN_Y = 54;
+
+/* ============================================================================
+ * 2. BACKGROUND FILE PREP WORKER (CHUNKED GZIP + SHA-256 + RS(195,171))
+ *    Runs 100% off the main UI thread so the screen NEVER freezes!
+ * ============================================================================ */
+const PREP_WORKER_SRC = `
+"use strict";
+const HDR_SIZE = 9, RS_NSYM = 24, RS_N = 195, RS_K = 171, BLOCK_SIZE = 162;
+const CHUNK_RAW_BYTES = 160, BLOCK_U32_LEN = 41, PKT_RAW = 0, HDR_MAGIC = 0xA0;
+
+const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+let x = 1;
+for (let i = 0; i < 255; i++) { GF_EXP[i] = x; GF_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+
+let g = [1];
+for (let i = 0; i < RS_NSYM; i++) {
+  const nxt = new Array(g.length + 1).fill(0);
+  for (let j = 0; j < g.length; j++) { nxt[j] ^= g[j]; nxt[j + 1] ^= gfMul(g[j], GF_EXP[i]); }
+  g = nxt;
+}
+const RS_FB_ROW = new Uint8Array(256 * RS_NSYM);
+for (let fb = 1; fb < 256; fb++) {
+  const off = fb * RS_NSYM;
+  for (let j = 0; j < RS_NSYM; j++) RS_FB_ROW[off + j] = gfMul(fb, g[j + 1]);
+}
+
+const CRC32_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+  CRC32_TABLE[i] = c >>> 0;
+}
+
+function sha256Hex(data) {
+  const K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+  const H = new Uint32Array([
+    0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+    0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+  ]);
+  const bitLen = data.length * 8;
+  const paddedLen = (((data.length + 9 + 63) >> 6) << 6);
+  const msg = new Uint8Array(paddedLen);
+  msg.set(data, 0);
+  msg[data.length] = 0x80;
+  const dv = new DataView(msg.buffer);
+  dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const W = new Uint32Array(64);
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const w15 = W[i - 15], w2 = W[i - 2];
+      const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
+      const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+    }
+    let a=H[0], b=H[1], c=H[2], d=H[3], e=H[4], f=H[5], g=H[6], h=H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ ((~e) & g);
+      const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+    H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+  }
+  let hex = "";
+  for (let i = 0; i < 8; i++) hex += H[i].toString(16).padStart(8, "0");
+  return hex;
+}
+
+function wrapZstdRawFrame(payload) {
+  const len = payload.length;
+  const MAX_BLOCK = 131072;
+  const numBlocks = Math.max(1, Math.ceil(len / MAX_BLOCK));
+  const out = new Uint8Array(9 + numBlocks * 3 + len);
+  out[0] = 0x28; out[1] = 0xB5; out[2] = 0x2F; out[3] = 0xFD;
+  out[4] = 0xA0;
+  out[5] = len & 0xFF;
+  out[6] = (len >>> 8) & 0xFF;
+  out[7] = (len >>> 16) & 0xFF;
+  out[8] = (len >>> 24) & 0xFF;
+  let srcPos = 0, dstPos = 9;
+  for (let b = 0; b < numBlocks; b++) {
+    const chunkLen = Math.min(MAX_BLOCK, len - srcPos);
+    const isLast = (b === numBlocks - 1) ? 1 : 0;
+    const hdr24 = (chunkLen << 3) | isLast;
+    out[dstPos++] = hdr24 & 0xFF;
+    out[dstPos++] = (hdr24 >>> 8) & 0xFF;
+    out[dstPos++] = (hdr24 >>> 16) & 0xFF;
+    if (chunkLen > 0) {
+      out.set(payload.subarray(srcPos, srcPos + chunkLen), dstPos);
+      srcPos += chunkLen;
+      dstPos += chunkLen;
+    }
+  }
+  return out;
+}
+
+async function compressStreamChunked(wrapped) {
+  if (typeof CompressionStream === "undefined" || wrapped.length < 256) {
+    return { framed: wrapZstdRawFrame(wrapped), codec: "ZSTD RAW", savedPct: 0 };
+  }
+  try {
+    const cs = new CompressionStream("gzip");
+    const writer = cs.writable.getWriter();
+    const readPromise = new Response(cs.readable).arrayBuffer();
+    const SLICE_SZ = 65536;
+    let lastPct = -1;
+    for (let off = 0; off < wrapped.length; off += SLICE_SZ) {
+      const end = Math.min(wrapped.length, off + SLICE_SZ);
+      await writer.write(wrapped.subarray(off, end));
+      const pct = Math.min(55, 10 + Math.round((end / wrapped.length) * 45));
+      if (pct !== lastPct) {
+        lastPct = pct;
+        self.postMessage({ type: "progress", pct, label: "Compressing with Gzip... " + Math.round((end / wrapped.length) * 100) + "%" });
+      }
+    }
+    await writer.close();
+    const gzBytes = new Uint8Array(await readPromise);
+    if (gzBytes.length < wrapped.length * 0.95) {
+      const savedPct = Math.round((1 - gzBytes.length / wrapped.length) * 100);
+      return { framed: gzBytes, codec: "GZIP", savedPct };
+    }
+  } catch (_) {}
+  return { framed: wrapZstdRawFrame(wrapped), codec: "ZSTD RAW", savedPct: 0 };
+}
+
+self.onmessage = async (e) => {
+  try {
+    const { rawBuf, fileName } = e.data;
+    const rawU8 = new Uint8Array(rawBuf);
+    self.postMessage({ type: "progress", pct: 5, label: "Computing SHA-256 fingerprint..." });
+    const sha = sha256Hex(rawU8);
+
+    const nameBytes = new TextEncoder().encode(fileName);
+    if (nameBytes.length > 65535) {
+      self.postMessage({ type: "error", message: "Error: filename too long." });
+      return;
+    }
+
+    const wrapped = new Uint8Array(2 + nameBytes.length + rawU8.length);
+    wrapped[0] = (nameBytes.length >>> 8) & 0xFF;
+    wrapped[1] = nameBytes.length & 0xFF;
+    wrapped.set(nameBytes, 2);
+    wrapped.set(rawU8, 2 + nameBytes.length);
+
+    const { framed, codec, savedPct } = await compressStreamChunked(wrapped);
+    const totalChunks = Math.ceil(framed.length / CHUNK_RAW_BYTES);
+    if (totalChunks >= (1 << 24)) {
+      self.postMessage({ type: "error", message: "Error: file exceeds 24-bit chunk index limit." });
+      return;
+    }
+
+    const blockU32Flat = new Uint32Array(totalChunks * BLOCK_U32_LEN);
+    const blockU8View = new Uint8Array(blockU32Flat.buffer);
+    const loop1Flat = new Uint8Array(totalChunks * RS_N);
+    const msgScratch = new Uint8Array(RS_K);
+
+    let lastPct = -1;
+    for (let cid = 0; cid < totalChunks; cid++) {
+      const start = cid * CHUNK_RAW_BYTES;
+      const chunkLen = Math.min(CHUNK_RAW_BYTES, framed.length - start);
+      const blkOff = cid * BLOCK_U32_LEN * 4;
+      blockU8View[blkOff]     = (chunkLen >>> 8) & 0xFF;
+      blockU8View[blkOff + 1] = chunkLen & 0xFF;
+      blockU8View.set(framed.subarray(start, start + chunkLen), blkOff + 2);
+
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < BLOCK_SIZE; i++) crc = CRC32_TABLE[(crc ^ blockU8View[blkOff + i]) & 0xFF] ^ (crc >>> 8);
+      const crc16 = ((crc ^ 0xFFFFFFFF) >>> 0) & 0xFFFF;
+
+      msgScratch[0] = HDR_MAGIC | PKT_RAW;
+      msgScratch[1] = (cid >>> 16) & 0xFF;
+      msgScratch[2] = (cid >>> 8) & 0xFF;
+      msgScratch[3] = cid & 0xFF;
+      msgScratch[4] = (totalChunks >>> 16) & 0xFF;
+      msgScratch[5] = (totalChunks >>> 8) & 0xFF;
+      msgScratch[6] = totalChunks & 0xFF;
+      msgScratch[7] = (crc16 >>> 8) & 0xFF;
+      msgScratch[8] = crc16 & 0xFF;
+      msgScratch.set(blockU8View.subarray(blkOff, blkOff + BLOCK_SIZE), HDR_SIZE);
+
+      const cwOff = cid * RS_N;
+      loop1Flat.set(msgScratch, cwOff);
+      const rem = loop1Flat.subarray(cwOff + RS_K, cwOff + RS_N);
+      for (let col = 0; col < RS_K; col++) {
+        const fb = msgScratch[col] ^ rem[0];
+        const rowOff = fb * RS_NSYM;
+        for (let j = 0; j < RS_NSYM - 1; j++) rem[j] = rem[j + 1] ^ RS_FB_ROW[rowOff + j];
+        rem[RS_NSYM - 1] = RS_FB_ROW[rowOff + RS_NSYM - 1];
+      }
+
+      if ((cid & 511) === 0) {
+        const pct = Math.min(99, 55 + Math.round(((cid + 1) / totalChunks) * 44));
+        if (pct !== lastPct) {
+          lastPct = pct;
+          self.postMessage({ type: "progress", pct, label: "Encoding RS(195,171) slices... " + Math.round(((cid + 1) / totalChunks) * 100) + "%" });
+        }
+      }
+    }
+
+    self.postMessage({
+      type: "done",
+      origSize: rawU8.length,
+      framedSize: framed.length,
+      codec,
+      savedPct,
+      sha256: sha,
+      totalChunks,
+      blockU32Buf: blockU32Flat.buffer,
+      loop1Buf: loop1Flat.buffer
+    }, [blockU32Flat.buffer, loop1Flat.buffer]);
+  } catch (err) {
+    self.postMessage({ type: "error", message: "Error: " + (err && err.message ? err.message : String(err)) });
+  }
+};
+`;
+
+/* ============================================================================
+ * 3. GRID LAYOUT (4-COLOR CMYK TEMPLATE)
+ * ============================================================================ */
+const STATIC_TEMPLATE_COLOR = new Uint8Array(GRID_ROWS * GRID_COLS);
+const DATA_CELL_IDX         = new Int32Array(DATA_CELL_COUNT);
+
+(function buildGridLayout() {
+  const isReserved = new Uint8Array(GRID_ROWS * GRID_COLS);
+  STATIC_TEMPLATE_COLOR.fill(4);
+
+  const corners = [[0, 0], [0, GRID_COLS - 7], [GRID_ROWS - 7, GRID_COLS - 7], [GRID_ROWS - 7, 0]];
+  for (const [r0, c0] of corners) {
+    for (let dr = 0; dr < 7; dr++) {
+      for (let dc = 0; dc < 7; dc++) {
+        const idx = (r0 + dr) * GRID_COLS + (c0 + dc);
+        isReserved[idx] = 1;
+        const dist = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
+        STATIC_TEMPLATE_COLOR[idx] = (dist === 3 || dist <= 1) ? 0 : 4;
+      }
+    }
+  }
+
+  for (let r = 0; r < GRID_ROWS; r++) {
+    if (r < 7 || r >= GRID_ROWS - 7) {
+      for (const c of [7, GRID_COLS - 8]) {
+        const idx = r * GRID_COLS + c;
+        isReserved[idx] = 1;
+        STATIC_TEMPLATE_COLOR[idx] = 4;
+      }
+    }
+  }
+
+  for (const r of [7, GRID_ROWS - 8]) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      if (c < 7 || c >= GRID_COLS - 7) {
+        const idx = r * GRID_COLS + c;
+        isReserved[idx] = 1;
+        STATIC_TEMPLATE_COLOR[idx] = 4;
+      }
+    }
+  }
+
+  const anchors = [[CY, CX], [3, CX], [GRID_ROWS - 4, CX], [CY, 3], [CY, GRID_COLS - 4]];
+  for (const [cr, cc] of anchors) {
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        const idx = (cr + dr) * GRID_COLS + (cc + dc);
+        isReserved[idx] = 1;
+        STATIC_TEMPLATE_COLOR[idx] = (Math.abs(dr) <= 1 && Math.abs(dc) <= 1) ? 0 : 4;
+      }
+    }
+  }
+
+  for (const calRow of [CAL_ROW_TOP, CAL_ROW_BOT]) {
+    for (const segStart of [CAL_COL_L, CAL_COL_R]) {
+      for (let i = 0; i < 36; i++) {
+        const idx = calRow * GRID_COLS + (segStart + i);
+        isReserved[idx] = 1;
+        STATIC_TEMPLATE_COLOR[idx] = i & 3;
+      }
+    }
+  }
+
+  let k = 0;
+  for (let i = 0; i < isReserved.length; i++) {
+    if (!isReserved[i]) DATA_CELL_IDX[k++] = i;
+  }
+  if (k !== DATA_CELL_COUNT) {
+    throw new Error("Layout mismatch: " + k + " != " + DATA_CELL_COUNT);
+  }
+})();
+
+/* ============================================================================
+ * 4. PACED GF(2) FOUNTAIN GENERATOR (AUTOMATICALLY ENGAGES ON LOOP 2+)
+ * ============================================================================ */
+const GF2_WORKER_SRC = `
+"use strict";
+const HDR_SIZE = 9, RS_NSYM = 24, RS_N = 195, RS_K = 171, BLOCK_SIZE = 162, BLOCK_U32_LEN = 41;
+const PKT_GF2 = 3, HDR_MAGIC = 0xA0;
+const MASK64 = 0xFFFFFFFFFFFFFFFFn, SM_C1 = 0x9E3779B97F4A7C15n, SM_C2 = 0xBF58476D1CE4E5B9n, SM_C3 = 0x94D049BB133111EBn;
+
+const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+let x = 1;
+for (let i = 0; i < 255; i++) { GF_EXP[i] = x; GF_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+
+let g = [1];
+for (let i = 0; i < RS_NSYM; i++) {
+  const nxt = new Array(g.length + 1).fill(0);
+  for (let j = 0; j < g.length; j++) { nxt[j] ^= g[j]; nxt[j + 1] ^= gfMul(g[j], GF_EXP[i]); }
+  g = nxt;
+}
+const RS_FB_ROW = new Uint8Array(256 * RS_NSYM);
+for (let fb = 1; fb < 256; fb++) {
+  const off = fb * RS_NSYM;
+  for (let j = 0; j < RS_NSYM; j++) RS_FB_ROW[off + j] = gfMul(fb, g[j + 1]);
+}
+
+const CRC32_TABLE = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+  CRC32_TABLE[i] = c >>> 0;
+}
+
+function encodeOne(seed, totalChunks, blockU32Flat, xorU32, xorU8, msg, out) {
+  xorU32.fill(0);
+  const maskWords = (totalChunks + 63) >>> 6;
+  let state = BigInt(seed >>> 0), anySet = false;
+  for (let w = 0; w < maskWords; w++) {
+    state = (state + SM_C1) & MASK64;
+    let z = state;
+    z = ((z ^ (z >> 30n)) * SM_C2) & MASK64;
+    z = ((z ^ (z >> 27n)) * SM_C3) & MASK64;
+    z = (z ^ (z >> 31n)) & MASK64;
+    if (w === maskWords - 1) {
+      const rem = totalChunks & 63;
+      if (rem !== 0) z &= (1n << BigInt(rem)) - 1n;
+    }
+    if (z === 0n) continue;
+    anySet = true;
+    const base = w << 6;
+    let lo = Number(z & 0xFFFFFFFFn) >>> 0;
+    while (lo !== 0) {
+      const lsb = (lo & -lo) >>> 0;
+      const off = (base + (31 - Math.clz32(lsb))) * BLOCK_U32_LEN;
+      for (let k = 0; k < BLOCK_U32_LEN; k++) xorU32[k] ^= blockU32Flat[off + k];
+      lo = (lo ^ lsb) >>> 0;
+    }
+    let hi = Number((z >> 32n) & 0xFFFFFFFFn) >>> 0;
+    while (hi !== 0) {
+      const lsb = (hi & -hi) >>> 0;
+      const off = (base + 32 + (31 - Math.clz32(lsb))) * BLOCK_U32_LEN;
+      for (let k = 0; k < BLOCK_U32_LEN; k++) xorU32[k] ^= blockU32Flat[off + k];
+      hi = (hi ^ lsb) >>> 0;
+    }
+  }
+  if (!anySet) {
+    const off = ((seed >>> 0) % totalChunks) * BLOCK_U32_LEN;
+    for (let k = 0; k < BLOCK_U32_LEN; k++) xorU32[k] = blockU32Flat[off + k];
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < BLOCK_SIZE; i++) crc = CRC32_TABLE[(crc ^ xorU8[i]) & 0xFF] ^ (crc >>> 8);
+  const crc16 = ((crc ^ 0xFFFFFFFF) >>> 0) & 0xFFFF;
+  msg[0] = HDR_MAGIC | PKT_GF2;
+  msg[1] = (seed >>> 16) & 0xFF; msg[2] = (seed >>> 8) & 0xFF; msg[3] = seed & 0xFF;
+  msg[4] = (totalChunks >>> 16) & 0xFF; msg[5] = (totalChunks >>> 8) & 0xFF; msg[6] = totalChunks & 0xFF;
+  msg[7] = (crc16 >>> 8) & 0xFF; msg[8] = crc16 & 0xFF;
+  msg.set(xorU8.subarray(0, BLOCK_SIZE), HDR_SIZE);
+
+  out.set(msg, 0);
+  const rem = out.subarray(RS_K, RS_N);
+  rem.fill(0);
+  for (let col = 0; col < RS_K; col++) {
+    const fb = msg[col] ^ rem[0];
+    const rowOff = fb * RS_NSYM;
+    for (let j = 0; j < RS_NSYM - 1; j++) rem[j] = rem[j + 1] ^ RS_FB_ROW[rowOff + j];
+    rem[RS_NSYM - 1] = RS_FB_ROW[rowOff + RS_NSYM - 1];
+  }
+}
+
+let isPaused = false;
+self.onmessage = (e) => {
+  if (e.data && typeof e.data.paused === "boolean") {
+    isPaused = e.data.paused;
+    return;
+  }
+  const { totalChunks, blockU32Flat, startSeed, step, poolSize } = e.data;
+  const xorBuf = new ArrayBuffer(BLOCK_U32_LEN * 4);
+  const xorU32 = new Uint32Array(xorBuf), xorU8 = new Uint8Array(xorBuf);
+  const msg = new Uint8Array(RS_K);
+  let seed = startSeed;
+
+  // Yield every ~6ms so CPU never hits 100% saturation or drops VSync frames
+  function runBatch() {
+    if (isPaused) {
+      setTimeout(runBatch, 40);
+      return;
+    }
+    const BATCH_MAX = 25;
+    let out = new Uint8Array(BATCH_MAX * RS_N);
+    let count = 0;
+    const t0 = performance.now();
+
+    while (seed <= poolSize && count < BATCH_MAX && (performance.now() - t0) < 5.5) {
+      encodeOne(seed, totalChunks, blockU32Flat, xorU32, xorU8, msg, out.subarray(count * RS_N, (count + 1) * RS_N));
+      seed += step;
+      count++;
+    }
+
+    if (count > 0) {
+      const trimmed = (count === BATCH_MAX) ? out : out.slice(0, count * RS_N);
+      self.postMessage({ buf: trimmed.buffer, count }, [trimmed.buffer]);
+    }
+
+    if (seed <= poolSize) {
+      setTimeout(runBatch, 6);
+    } else {
+      self.postMessage({ done: true });
+    }
+  }
+  setTimeout(runBatch, 12);
+};
+`;
+
+/* ============================================================================
+ * 5. SYMBOL PACKING (4-COLOR CMYK) + NATIVE CANVAS RENDERER
+ * ============================================================================ */
+const gridSyms = new Uint8Array(GRID_ROWS * GRID_COLS);
+const offCanvas = document.createElement("canvas");
+offCanvas.width = GRID_COLS;
+offCanvas.height = GRID_ROWS;
+const offCtx = offCanvas.getContext("2d", { alpha: false });
+const offImg = offCtx.createImageData(GRID_COLS, GRID_ROWS);
+
+function packFrameToImageData(sliceList, frameId) {
+  gridSyms.set(STATIC_TEMPLATE_COLOR);
+
+  let cellPtr = 0;
+  for (let s = 0; s < sliceList.length; s++) {
+    const sl = sliceList[s];
+    for (let i = 0; i < RS_N; i++) {
+      const b = sl[i];
+      gridSyms[DATA_CELL_IDX[cellPtr++]] = (b >>> 6) & 3;
+      gridSyms[DATA_CELL_IDX[cellPtr++]] = (b >>> 4) & 3;
+      gridSyms[DATA_CELL_IDX[cellPtr++]] = (b >>> 2) & 3;
+      gridSyms[DATA_CELL_IDX[cellPtr++]] = b & 3;
+    }
+  }
+  while (cellPtr < DATA_CELL_COUNT) gridSyms[DATA_CELL_IDX[cellPtr++]] = 0;
+
+  if (HAS_FRAME_TAG && frameId > 0) {
+    let fid = frameId & 0xFF;
+    if (fid === 0) fid = 1;
+    const chk = ((fid >>> 4) ^ (fid & 0x0F) ^ 0x0A) & 0x0F;
+    const tag12 = (fid << 4) | chk;
+    let tPtr = TAG_START;
+    for (let rep = 0; rep < TAG_REPS; rep++) {
+      for (let b = 0; b < TAG_BITS; b++) {
+        const bit = (tag12 >>> (11 - b)) & 1;
+        gridSyms[DATA_CELL_IDX[tPtr++]] = bit ? 3 : 0;
+      }
+    }
+  }
+
+  const px = offImg.data;
+  for (let i = 0; i < gridSyms.length; i++) {
+    const c = PALETTE_RGB[gridSyms[i]];
+    const p = i << 2;
+    px[p]     = c[0];
+    px[p + 1] = c[1];
+    px[p + 2] = c[2];
+    px[p + 3] = 255;
+  }
+  offCtx.putImageData(offImg, 0, 0);
+}
+
+/* ============================================================================
+ * 6. APPLICATION STATE, WAKE LOCK, ASYNC FILE PREP & MOBILE LANDSCAPE STAGE
+ * ============================================================================ */
+const els = {
+  setup: document.getElementById("setup"),
+  stage: document.getElementById("stage"),
+  dropzone: document.getElementById("dropzone"),
+  fileInput: document.getElementById("fileInput"),
+  fileInfo: document.getElementById("fileInfo"),
+  fpsSelect: document.getElementById("fpsSelect"),
+  termsAccepted: document.getElementById("termsAccepted"),
+  btnEncodeNow: document.getElementById("btnEncodeNow"),
+  canvas: document.getElementById("txCanvas"),
+  countdown: document.getElementById("countdown"),
+  countdownValue: document.getElementById("countdownValue"),
+  btnSlower: document.getElementById("btnSlower"),
+  btnFaster: document.getElementById("btnFaster"),
+  btnPause: document.getElementById("btnPause"),
+  btnFs: document.getElementById("btnFs"),
+  btnStop: document.getElementById("btnStop"),
+  btnDownloadSelf: document.getElementById("btnDownloadSelf"),
+  btnCopySelf: document.getElementById("btnCopySelf"),
+  codeModal: document.getElementById("codeModal"),
+  codeArea: document.getElementById("codeArea"),
+  codeStatus: document.getElementById("codeStatus"),
+  tabFullCode: document.getElementById("tabFullCode"),
+  tabMiniCode: document.getElementById("tabMiniCode"),
+  btnCopyCode: document.getElementById("btnCopyCode"),
+  btnDownloadCode: document.getElementById("btnDownloadCode"),
+  btnCloseModal: document.getElementById("btnCloseModal"),
+};
+
+const ctx2d = els.canvas.getContext("2d", { alpha: false });
+
+if ("ontouchstart" in window || navigator.maxTouchPoints > 0) {
+  els.stage.classList.add("is-touch");
+}
+
+let prepared = null;
+let prepWorker = null;
+let prepWorkerUrl = null;
+let prepJobId = 0;
+
+let fountainSlices = [];
+let gf2Ready = 0;
+let gf2Done = false;
+let gf2Cancel = false;
+let gf2Workers = [];
+let gf2WorkerUrl = null;
+let wakeLock = null;
+
+let running = false;
+let paused = false;
+let rafId = 0;
+let countdownTimer = 0;
+let targetFps = 15;
+let monitorHz = 60;
+let hold = 4;
+let holdManual = false;
+let tickInHold = 0;
+let lastRafTs = 0;
+let dtAvgMs = 16.6667;
+let hzSamples = 0;
+let lastHudKey = "";
+
+let cursor = 0;
+let loopNum = 1;
+let frameId = 0;
+let shownTimes = [];
+
+let geom = {
+  W: 1920, H: 1080, stageW: 1920, stageH: 1080, rotated: false,
+  cell: 10, gw: 1920, gh: 1080, x0: 0, y0: 0, quiet: 20
+};
+
+function copyTextLocal(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (_) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+let miniHtmlPromise = null;
+let activeCodeType = "full";
+
+async function getMiniHtmlLocal() {
+  if (!miniHtmlPromise) {
+    miniHtmlPromise = fetch("encode_mini.html", { cache: "no-store" })
+      .then(response => {
+        if (!response.ok) throw new Error("Could not load encode_mini.html");
+        return response.text();
+      })
+      .catch(error => {
+        miniHtmlPromise = null;
+        throw error;
+      });
+  }
+  return miniHtmlPromise;
+}
+
+async function getCode(type) {
+  return type === "mini" ? getMiniHtmlLocal() : PRISTINE_SELF_HTML;
+}
+
+async function selectCodeType(type) {
+  activeCodeType = type;
+  const isFull = type === "full";
+  els.tabFullCode.setAttribute("aria-selected", String(isFull));
+  els.tabMiniCode.setAttribute("aria-selected", String(!isFull));
+  els.codeStatus.textContent = isFull ? "" : "Loading Mini HTML…";
+  els.codeArea.value = "";
+  try {
+    const text = await getCode(type);
+    if (activeCodeType === type) {
+      els.codeArea.value = text;
+      els.codeStatus.textContent = "";
+    }
+  } catch (error) {
+    if (activeCodeType === type) {
+      els.codeStatus.textContent = error.message || "Unable to load Mini HTML.";
+    }
+  }
+}
+
+function downloadCodeLocal(text, filename) {
+  const blob = new Blob([text], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copySelectedCode() {
+  const type = activeCodeType;
+  try {
+    const text = await getCode(type);
+    const copied = await copyTextLocal(text);
+    if (activeCodeType === type) {
+      els.codeStatus.textContent = copied ? "Copied to clipboard." : "Copy failed. Select and copy the code manually.";
+    }
+  } catch (error) {
+    if (activeCodeType === type) {
+      els.codeStatus.textContent = error.message || "Unable to load selected HTML.";
+    }
+  }
+}
+
+async function downloadSelectedCode() {
+  const type = activeCodeType;
+  try {
+    const text = await getCode(type);
+    downloadCodeLocal(text, type === "mini" ? "encode_mini.html" : "encoding.html");
+    if (activeCodeType === type) els.codeStatus.textContent = "Download started.";
+  } catch (error) {
+    if (activeCodeType === type) {
+      els.codeStatus.textContent = error.message || "Unable to load selected HTML.";
+    }
+  }
+}
+
+async function acquireWakeLock() {
+  try {
+    if ("wakeLock" in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    }
+  } catch (_) {}
+}
+
+function releaseWakeLock() {
+  if (wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+}
+
+/* Request fullscreen + lock hardware orientation to landscape on supported mobile browsers */
+async function enterLandscapeFullscreen() {
+  const root = document.documentElement;
+  try {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: "hide" });
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      }
+    }
+  } catch (_) {}
+
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
+      await screen.orientation.lock("landscape");
+    }
+  } catch (_) {
+    // Fallback: resizeCanvas() automatically rotates the stream 90deg in landscape if viewport remains portrait
+  }
+}
+
+function exitLandscapeFullscreen() {
+  try {
+    if (screen.orientation && typeof screen.orientation.unlock === "function") {
+      screen.orientation.unlock();
+    }
+  } catch (_) {}
+
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  } catch (_) {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (running && document.visibilityState === "visible") acquireWakeLock();
+});
+
+function syncViewportOrientationClass() {
+  const W = Math.max(1, Math.round(window.innerWidth));
+  const H = Math.max(1, Math.round(window.innerHeight));
+  const rotated = H > W;
+  els.stage.classList.toggle("portrait-rotated", rotated);
+  return { W, H, rotated };
+}
+
+/* Exact 1:1 CSS-pixel backing store; auto-rotates 90deg clockwise into landscape when phone is portrait */
+function resizeCanvas() {
+  const { W, H, rotated } = syncViewportOrientationClass();
+  els.canvas.width = W;
+  els.canvas.height = H;
+  lastHudKey = "";
+
+  const stageW = rotated ? H : W;
+  const stageH = rotated ? W : H;
+  const isCompact = stageH < 480;
+
+  const hudPad = isCompact ? 34 : HUD_MARGIN_Y;
+  const quiet = isCompact ? 10 : QUIET_PX;
+  const sidePad = isCompact ? 10 : 24;
+
+  const cell = Math.max(2, Math.floor(Math.min(
+    (stageW - 2 * (quiet + sidePad)) / GRID_COLS,
+    (stageH - 2 * hudPad) / GRID_ROWS
+  )));
+  const gw = GRID_COLS * cell;
+  const gh = GRID_ROWS * cell;
+  const x0 = (stageW - gw) >> 1;
+  const y0 = (stageH - gh) >> 1;
+  geom = { W, H, stageW, stageH, rotated, cell, gw, gh, x0, y0, quiet };
+
+  ctx2d.setTransform(1, 0, 0, 1, 0, 0);
+  if (rotated) {
+    ctx2d.translate(W, 0);
+    ctx2d.rotate(Math.PI * 0.5);
+  }
+  ctx2d.imageSmoothingEnabled = false;
+  ctx2d.fillStyle = "rgb(26, 26, 26)";
+  ctx2d.fillRect(0, 0, stageW, stageH);
+  ctx2d.fillStyle = "#ffffff";
+  ctx2d.fillRect(x0 - quiet, y0 - quiet, gw + quiet * 2, gh + quiet * 2);
+
+  if (running && !countdownTimer) {
+    ctx2d.drawImage(offCanvas, x0, y0, gw, gh);
+  }
+}
+
+window.addEventListener("resize", () => { if (running) resizeCanvas(); });
+if (screen.orientation && screen.orientation.addEventListener) {
+  screen.orientation.addEventListener("change", () => { if (running) resizeCanvas(); });
+}
+
+function renderFileSummary() {
+  if (!prepared) return;
+  const framesColor = Math.ceil(prepared.totalChunks / SLICES_COLOR);
+  const fpsEst = parseFloat(els.fpsSelect.value) || 15;
+  const estSec = Math.max(1, Math.ceil((framesColor / fpsEst) * 1.15));
+  const codecTag = prepared.codec === "GZIP"
+    ? `<span class="codec-badge gzip">GZIP -${prepared.savedPct}%</span>`
+    : `<span class="codec-badge">ZSTD RAW (auto-bypass)</span>`;
+
+  els.fileInfo.innerHTML =
+    `<strong>File:</strong> ${escapeHtml(prepared.name)} ${codecTag}<br>` +
+    `<strong>Payload:</strong> ${prepared.origSize.toLocaleString()} B → ${prepared.framedSize.toLocaleString()} B (${prepared.totalChunks.toLocaleString()} chunks • ${framesColor} frames • ~${estSec}s @ ${fpsEst} FPS)<br>` +
+    `<strong>SHA256:</strong> ${prepared.sha256}`;
+}
+
+function cleanupPrepWorker() {
+  if (prepWorker) {
+    try { prepWorker.terminate(); } catch (_) {}
+    prepWorker = null;
+  }
+  if (prepWorkerUrl) {
+    URL.revokeObjectURL(prepWorkerUrl);
+    prepWorkerUrl = null;
+  }
+}
+
+function updateEncodeAvailability() {
+  els.btnEncodeNow.disabled = !prepared || !els.termsAccepted.checked;
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  cleanupPrepWorker();
+  const jobId = ++prepJobId;
+
+  els.btnEncodeNow.disabled = true;
+  els.fileInfo.style.display = "block";
+  els.fileInfo.innerHTML =
+    `<div id="prepLabel">Reading file into worker...</div>` +
+    `<div class="prep-bar-wrap"><div class="prep-bar-fill" id="prepFill" style="width:3%"></div></div>`;
+
+  const rawBuf = await file.arrayBuffer();
+  if (jobId !== prepJobId) return;
+
+  prepWorkerUrl = URL.createObjectURL(new Blob([PREP_WORKER_SRC], { type: "application/javascript" }));
+  prepWorker = new Worker(prepWorkerUrl);
+
+  prepWorker.onmessage = (e) => {
+    if (jobId !== prepJobId) return;
+    const msg = e.data;
+    if (msg.type === "progress") {
+      const lbl = document.getElementById("prepLabel");
+      const fill = document.getElementById("prepFill");
+      if (lbl) lbl.textContent = msg.label;
+      if (fill) fill.style.width = msg.pct + "%";
+      return;
+    }
+    if (msg.type === "error") {
+      cleanupPrepWorker();
+      els.fileInfo.textContent = msg.message;
+      return;
+    }
+    if (msg.type === "done") {
+      cleanupPrepWorker();
+      const blockU32Flat = new Uint32Array(msg.blockU32Buf);
+      const loop1Flat = new Uint8Array(msg.loop1Buf);
+      const loop1Slices = new Array(msg.totalChunks);
+      for (let cid = 0; cid < msg.totalChunks; cid++) {
+        loop1Slices[cid] = loop1Flat.subarray(cid * RS_N, (cid + 1) * RS_N);
+      }
+
+      const fountainPoolSize = Math.min(3000, Math.max(360, msg.totalChunks + 180));
+      prepared = {
+        name: file.name,
+        origSize: msg.origSize,
+        framedSize: msg.framedSize,
+        codec: msg.codec,
+        savedPct: msg.savedPct,
+        sha256: msg.sha256,
+        totalChunks: msg.totalChunks,
+        loop1Slices,
+        blockU32Flat,
+        fountainPoolSize,
+      };
+      renderFileSummary();
+      updateEncodeAvailability();
+    }
+  };
+
+  prepWorker.onerror = (err) => {
+    if (jobId !== prepJobId) return;
+    cleanupPrepWorker();
+    els.fileInfo.textContent = "Worker error: " + (err && err.message ? err.message : "Failed to prepare file");
+  };
+
+  prepWorker.postMessage({ rawBuf, fileName: file.name }, [rawBuf]);
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function terminateGf2Workers() {
+  for (const w of gf2Workers) {
+    try { w.terminate(); } catch (_) {}
+  }
+  gf2Workers = [];
+  if (gf2WorkerUrl) {
+    URL.revokeObjectURL(gf2WorkerUrl);
+    gf2WorkerUrl = null;
+  }
+}
+
+function stopGf2Builder() {
+  gf2Cancel = true;
+  terminateGf2Workers();
+}
+
+function setGf2Paused(val) {
+  for (const w of gf2Workers) {
+    try { w.postMessage({ paused: val }); } catch (_) {}
+  }
+}
+
+function startGf2Builder() {
+  stopGf2Builder();
+  fountainSlices = [];
+  gf2Ready = 0;
+  gf2Done = false;
+  gf2Cancel = false;
+
+  const { totalChunks, blockU32Flat, fountainPoolSize } = prepared;
+  const workerCount = Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 4) >> 1));
+  gf2WorkerUrl = URL.createObjectURL(new Blob([GF2_WORKER_SRC], { type: "application/javascript" }));
+  let workersDone = 0;
+
+  for (let wIdx = 0; wIdx < workerCount; wIdx++) {
+    const w = new Worker(gf2WorkerUrl);
+    w.onmessage = (e) => {
+      if (gf2Cancel) return;
+      if (e.data.done) {
+        workersDone++;
+        if (workersDone === gf2Workers.length) {
+          gf2Done = true;
+          terminateGf2Workers();
+        }
+        return;
+      }
+      const bytes = new Uint8Array(e.data.buf);
+      const count = e.data.count;
+      for (let i = 0; i < count; i++) {
+        fountainSlices.push(bytes.subarray(i * RS_N, (i + 1) * RS_N));
+      }
+      gf2Ready = fountainSlices.length;
+    };
+    gf2Workers.push(w);
+    w.postMessage({
+      totalChunks,
+      blockU32Flat,
+      startSeed: wIdx + 1,
+      step: workerCount,
+      poolSize: fountainPoolSize
+    });
+  }
+}
+
+/* ============================================================================
+ * 7. VSYNC-LOCKED NON-STALLING TRANSMISSION LOOP & HUD (4-COLOR CMYK)
+ * ============================================================================ */
+function snapHz(measured) {
+  const std = [60, 75, 90, 120, 144, 165, 240];
+  for (const s of std) {
+    if (Math.abs(measured - s) / s < 0.05) return s;
+  }
+  return Math.max(24, Math.min(240, Math.round(measured)));
+}
+
+function drawNextFrame(nowTs) {
+  const perFrame = SLICES_COLOR;
+  let active, target, label;
+
+  if (loopNum === 1) {
+    active = prepared.loop1Slices;
+    target = prepared.totalChunks;
+    label = "RAW DATA L1";
+  } else if (fountainSlices.length >= perFrame) {
+    active = fountainSlices;
+    target = prepared.fountainPoolSize;
+    label = "GF(2) DENSE";
+  } else {
+    active = prepared.loop1Slices;
+    target = prepared.totalChunks;
+    label = "RAW REPLAY";
+  }
+
+  const avail = active.length;
+  if (cursor >= avail) {
+    cursor = 0;
+    if (active === prepared.loop1Slices || gf2Done) loopNum++;
+  }
+
+  const take = Math.min(perFrame, Math.max(1, avail - cursor));
+  const frameSlices = new Array(perFrame);
+  for (let k = 0; k < perFrame; k++) {
+    frameSlices[k] = active[(cursor + k) % avail];
+  }
+
+  frameId = (frameId % 255) + 1;
+  packFrameToImageData(frameSlices, frameId);
+
+  const shownPkt = Math.min(target, cursor + take);
+  cursor += take;
+  if (cursor >= target) {
+    cursor = 0;
+    loopNum++;
+  }
+
+  shownTimes.push(nowTs);
+  if (shownTimes.length > 60) shownTimes.shift();
+
+  ctx2d.imageSmoothingEnabled = false;
+  ctx2d.drawImage(offCanvas, geom.x0, geom.y0, geom.gw, geom.gh);
+
+  const fpsNow = (shownTimes.length > 2)
+    ? ((shownTimes.length - 1) * 1000) / (shownTimes[shownTimes.length - 1] - shownTimes[0])
+    : (monitorHz / hold);
+  const kbpsNow = (fpsNow * PAYLOAD_PER_FRAME_COLOR) / 1024;
+  const cpuTxt = gf2Done ? "POOL READY" : `GF2 ${gf2Ready}/${prepared.fountainPoolSize}`;
+  const hudKey = `${label}|${loopNum}|${cpuTxt}|${paused}|${shownPkt}|${fpsNow.toFixed(1)}|${hold}|${geom.rotated}`;
+
+  if (hudKey !== lastHudKey) {
+    lastHudKey = hudKey;
+    const topBandH = Math.max(1, geom.y0 - geom.quiet);
+    const botBandY = geom.y0 + geom.gh + geom.quiet;
+    const botBandH = Math.max(1, geom.stageH - botBandY);
+    ctx2d.fillStyle = "rgb(26, 26, 26)";
+    ctx2d.fillRect(0, 0, geom.stageW, topBandH);
+    ctx2d.fillRect(0, botBandY, geom.stageW, botBandH);
+
+    const fontPx = geom.stageH < 480 ? 11 : 14;
+    const modeTxt = `4-COL ${SLICES_COLOR}x (${PAYLOAD_PER_FRAME_COLOR} B/FR) | ${prepared.codec}`;
+    const topText = `AIRGRID ${GRID_COLS}x${GRID_ROWS} | ${modeTxt} | ${label} | L${loopNum} | ${cpuTxt}` +
+                    (paused ? " | PAUSED" : "");
+    const botText = `${prepared.name} | PKT ${shownPkt}/${target} (${prepared.totalChunks} CHUNKS) | ` +
+                    `${fpsNow.toFixed(1)} fps (~${kbpsNow.toFixed(1)} KB/s, cell ${geom.cell}px)`;
+
+    const textX = Math.max(8, geom.x0 - geom.quiet);
+    ctx2d.font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+    ctx2d.textBaseline = "middle";
+    ctx2d.fillStyle = "rgb(120, 240, 180)";
+    ctx2d.fillText(topText, textX, topBandH * 0.5);
+    ctx2d.fillStyle = "rgb(215, 215, 215)";
+    ctx2d.fillText(botText, textX, botBandY + botBandH * 0.5);
+  }
+}
+
+function rafLoop(ts) {
+  if (!running) return;
+  rafId = requestAnimationFrame(rafLoop);
+
+  if (lastRafTs > 0 && hzSamples < 30) {
+    const dt = ts - lastRafTs;
+    if (dt >= 3 && dt <= 50) {
+      dtAvgMs = (hzSamples === 0) ? dt : (dtAvgMs * 0.85 + dt * 0.15);
+      hzSamples++;
+      if (hzSamples === 30) {
+        monitorHz = snapHz(1000 / dtAvgMs);
+        if (!holdManual) hold = Math.max(1, Math.round(monitorHz / targetFps));
+      }
+    }
+  }
+  lastRafTs = ts;
+
+  if (paused) return;
+
+  if (tickInHold === 0) {
+    drawNextFrame(ts);
+  }
+  tickInHold = (tickInHold + 1) % hold;
+}
+
+function startTransmission() {
+  if (!prepared || !els.termsAccepted.checked || running) return;
+  targetFps = parseFloat(els.fpsSelect.value);
+  monitorHz = 60;
+  hold = Math.max(1, Math.round(monitorHz / targetFps));
+  holdManual = false;
+  tickInHold = 0;
+  lastRafTs = 0;
+  hzSamples = 0;
+  cursor = 0;
+  loopNum = 1;
+  frameId = 0;
+  paused = false;
+  shownTimes = [];
+  els.btnPause.textContent = "Pause";
+
+  els.codeModal.style.display = "none";
+  els.setup.style.display = "none";
+  els.stage.style.display = "block";
+  running = true;
+  syncViewportOrientationClass();
+
+  let secondsRemaining = 5;
+  els.countdownValue.textContent = String(secondsRemaining);
+  els.countdown.style.display = "flex";
+  if (window.pausePhotonBg) window.pausePhotonBg();
+
+  enterLandscapeFullscreen();
+
+  countdownTimer = window.setInterval(() => {
+    secondsRemaining--;
+    if (secondsRemaining > 0) {
+      els.countdownValue.textContent = String(secondsRemaining);
+      return;
+    }
+
+    clearInterval(countdownTimer);
+    countdownTimer = 0;
+    els.countdown.style.display = "none";
+    resizeCanvas();
+    acquireWakeLock();
+    startGf2Builder();
+    rafId = requestAnimationFrame(rafLoop);
+  }, 1000);
+}
+
+function stopTransmission() {
+  running = false;
+  if (countdownTimer) clearInterval(countdownTimer);
+  countdownTimer = 0;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  stopGf2Builder();
+  releaseWakeLock();
+  exitLandscapeFullscreen();
+  els.stage.classList.remove("portrait-rotated");
+  els.countdown.style.display = "none";
+  els.stage.style.display = "none";
+  els.setup.style.display = "flex";
+  if (window.resumePhotonBg) window.resumePhotonBg();
+}
+
+/* ============================================================================
+ * 8. UI EVENTS & HOTKEYS
+ * ============================================================================ */
+function togglePause() {
+  paused = !paused;
+  els.btnPause.textContent = paused ? "Resume" : "Pause";
+  setGf2Paused(paused);
+}
+
+function openCodeModal() {
+  els.codeModal.style.display = "flex";
+  selectCodeType("full");
+}
+
+els.btnDownloadSelf.addEventListener("click", openCodeModal);
+els.btnCopySelf.addEventListener("click", openCodeModal);
+els.tabFullCode.addEventListener("click", () => selectCodeType("full"));
+els.tabMiniCode.addEventListener("click", () => selectCodeType("mini"));
+els.btnCopyCode.addEventListener("click", copySelectedCode);
+els.btnDownloadCode.addEventListener("click", downloadSelectedCode);
+
+els.btnCloseModal.addEventListener("click", () => { els.codeModal.style.display = "none"; });
+els.codeModal.addEventListener("click", e => {
+  if (e.target === els.codeModal) els.codeModal.style.display = "none";
+});
+
+els.fpsSelect.addEventListener("change", renderFileSummary);
+els.termsAccepted.addEventListener("change", updateEncodeAvailability);
+
+els.dropzone.addEventListener("click", () => els.fileInput.click());
+els.fileInput.addEventListener("change", e => loadFile(e.target.files[0]));
+els.dropzone.addEventListener("dragover", e => { e.preventDefault(); els.dropzone.classList.add("drag"); });
+els.dropzone.addEventListener("dragleave", () => els.dropzone.classList.remove("drag"));
+els.dropzone.addEventListener("drop", e => {
+  e.preventDefault();
+  els.dropzone.classList.remove("drag");
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+els.btnEncodeNow.addEventListener("click", startTransmission);
+els.btnStop.addEventListener("click", stopTransmission);
+
+els.btnFaster.addEventListener("click", () => { holdManual = true; hold = Math.max(1, hold - 1); tickInHold = 0; });
+els.btnSlower.addEventListener("click", () => { holdManual = true; hold++; tickInHold = 0; });
+els.btnPause.addEventListener("click", togglePause);
+els.btnFs.addEventListener("click", () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) exitLandscapeFullscreen();
+  else enterLandscapeFullscreen();
+});
+
+let cursorTimer = null;
+els.stage.addEventListener("mousemove", () => {
+  els.stage.classList.add("show-cursor");
+  clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => els.stage.classList.remove("show-cursor"), 1800);
+});
+
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && els.codeModal.style.display === "flex") {
+    els.codeModal.style.display = "none";
+    return;
+  }
+  if (!running) return;
+  const k = e.key.toLowerCase();
+  if (k === "q" || e.key === "Escape") {
+    stopTransmission();
+  } else if (e.key === "+" || e.key === "=" || e.key === "ArrowUp") {
+    holdManual = true; hold = Math.max(1, hold - 1); tickInHold = 0;
+  } else if (e.key === "-" || e.key === "_" || e.key === "ArrowDown") {
+    holdManual = true; hold++; tickInHold = 0;
+  } else if (e.key === " ") {
+    e.preventDefault();
+    togglePause();
+  } else if (e.key === "Enter") {
+    if (document.fullscreenElement || document.webkitFullscreenElement) exitLandscapeFullscreen();
+    else enterLandscapeFullscreen();
+  }
+});
+</script>
+</body>
+</html>
